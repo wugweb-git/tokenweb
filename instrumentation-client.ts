@@ -1,6 +1,7 @@
 import posthog from 'posthog-js'
 
-posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
+// Analytics is optional: only start PostHog when a key is configured.
+if (process.env.NEXT_PUBLIC_POSTHOG_KEY) posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY, {
   api_host: '/ingest',
   ui_host: 'https://us.posthog.com',
   // Include the defaults option as required by PostHog

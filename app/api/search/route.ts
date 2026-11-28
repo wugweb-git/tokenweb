@@ -13,8 +13,8 @@ export async function GET(request: NextRequest) {
   const query = url.searchParams.get('query')
 
   // PostHog: Track search events on the server
-  if (query) {
-    const posthog = getPostHogClient()
+  const posthog = getPostHogClient()
+  if (query && posthog) {
     posthog.capture({
       distinctId: 'anonymous', // No user identification in this app
       event: 'search_performed',
