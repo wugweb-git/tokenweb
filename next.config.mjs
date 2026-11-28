@@ -1,4 +1,8 @@
 import { createMDX } from 'fumadocs-mdx/next'
+import { initOpenNextCloudflareForDev } from '@opennextjs/cloudflare'
+
+// Gives `next dev` access to the Cloudflare bindings in wrangler.jsonc (the DB).
+initOpenNextCloudflareForDev()
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {

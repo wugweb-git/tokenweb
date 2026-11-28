@@ -14,6 +14,14 @@
       "service": "tokenweb"
     }
   ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tokenweb-db",
+      "database_id": "0f4f2e14-a94a-4802-b422-873636d01339",
+      "migrations_dir": "migrations"
+    }
+  ],
   "observability": {
     "enabled": true
   }

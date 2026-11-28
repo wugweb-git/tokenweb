@@ -15,6 +15,10 @@ export default function Layout({ children }: { children: ReactNode }) {
             text: "Components",
             url: "/docs/components/token",
           },
+          {
+            text: "Projects",
+            url: "/projects",
+          },
         ]}
       >
         {children}
