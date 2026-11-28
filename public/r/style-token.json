@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "style-token",
+  "type": "registry:component",
+  "title": "StyleToken",
+  "description": "A token variant with an icon for styles, each a named set of CSS properties such as a card or button surface.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@tokenui/icon-token"
+  ],
+  "files": [
+    {
+      "path": "registry/components/style-token.tsx",
+      "content": "'use client'\n\nimport { Paintbrush } from 'lucide-react'\n\nimport { BaseIconToken, type BaseIconTokenProps } from './icon-token'\n\ntype StyleTokenProps = Omit<BaseIconTokenProps, 'icon'> & {\n  icon?: BaseIconTokenProps['icon']\n}\n\nfunction StyleToken({ icon: Icon = Paintbrush, ...props }: StyleTokenProps) {\n  return <BaseIconToken icon={Icon} {...props} />\n}\n\nexport { StyleToken, type StyleTokenProps }\n",
+      "type": "registry:component"
+    }
+  ]
+}

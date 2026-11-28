@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "animation-token",
+  "type": "registry:component",
+  "title": "AnimationToken",
+  "description": "A token variant with an icon for animations, each a keyframes name with its duration, easing and repeat.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@tokenui/icon-token"
+  ],
+  "files": [
+    {
+      "path": "registry/components/animation-token.tsx",
+      "content": "'use client'\n\nimport { Clapperboard } from 'lucide-react'\n\nimport { BaseIconToken, type BaseIconTokenProps } from './icon-token'\n\ntype AnimationTokenProps = Omit<BaseIconTokenProps, 'icon'> & {\n  icon?: BaseIconTokenProps['icon']\n}\n\nfunction AnimationToken({ icon: Icon = Clapperboard, ...props }: AnimationTokenProps) {\n  return <BaseIconToken icon={Icon} {...props} />\n}\n\nexport { AnimationToken, type AnimationTokenProps }\n",
+      "type": "registry:component"
+    }
+  ]
+}

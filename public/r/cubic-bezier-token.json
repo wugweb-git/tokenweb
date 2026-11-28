@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "cubic-bezier-token",
+  "type": "registry:component",
+  "title": "CubicBezierToken",
+  "description": "A token variant with an icon for easing curves.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@tokenui/icon-token"
+  ],
+  "files": [
+    {
+      "path": "registry/components/cubic-bezier-token.tsx",
+      "content": "'use client'\n\nimport { ChartSpline } from 'lucide-react'\n\nimport { BaseIconToken, type BaseIconTokenProps } from './icon-token'\n\ntype CubicBezierTokenProps = Omit<BaseIconTokenProps, 'icon'> & {\n  icon?: BaseIconTokenProps['icon']\n}\n\nfunction CubicBezierToken({ icon: Icon = ChartSpline, ...props }: CubicBezierTokenProps) {\n  return <BaseIconToken icon={Icon} {...props} />\n}\n\nexport { CubicBezierToken, type CubicBezierTokenProps }\n",
+      "type": "registry:component"
+    }
+  ]
+}

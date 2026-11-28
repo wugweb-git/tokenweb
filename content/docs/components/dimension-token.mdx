@@ -1,0 +1,55 @@
+---
+title: DimensionToken
+description: A token variant with an icon for documenting any distance that is not spacing, radius or size.
+---
+
+import { DimensionToken } from '@/registry/components/dimension-token'
+
+## Overview
+
+**DimensionToken** is a variant of the Token component for any distance that is not spacing, radius or size. It shows an icon next to the token name and the exact value in a tooltip.
+
+This component uses the `dimension` type from the [W3C Design Tokens specification](https://www.designtokens.org/tr/2025.10/format/#dimension) (§8.2).
+
+## Installation
+
+<Installer packageName="dimension-token" />
+
+## Usage
+
+<Preview code={`import { DimensionToken } from '@/components/dimension-token'
+
+  <div className="flex gap-2 flex-wrap">
+    <DimensionToken name="offset-sm" value="4px" />
+    <DimensionToken name="offset-md" value="0.5rem" />
+    <DimensionToken name="inset-lg" value="24px" />
+    <DimensionToken name="blur-md" value="12px" />
+  </div>`}>
+  <div className="flex gap-2 flex-wrap">
+    <DimensionToken name="offset-sm" value="4px" />
+    <DimensionToken name="offset-md" value="0.5rem" />
+    <DimensionToken name="inset-lg" value="24px" />
+    <DimensionToken name="blur-md" value="12px" />
+  </div>
+</Preview>
+
+<VariantNote />
+
+## API Reference
+
+### DimensionToken
+
+<AutoTypeTable
+  type={`
+export type DimensionTokenProps = {
+  /** The token name */
+  name: string
+  /** The token value */
+  value: string
+  /** Optional icon className override */
+  iconClassName?: string
+  /** Optional custom children inside the indicator */
+  children?: React.ReactNode
+}
+`}
+/>

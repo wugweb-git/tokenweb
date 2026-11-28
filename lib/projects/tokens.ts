@@ -29,6 +29,9 @@ export const TOKEN_KINDS = [
   'letterSpacing',
   'lineHeight',
   'breakpoint',
+  'dimension',
+  'animation',
+  'style',
   'other',
 ] as const
 
@@ -56,6 +59,9 @@ export const KIND_LABELS: Record<TokenKind, string> = {
   letterSpacing: 'Letter spacing',
   lineHeight: 'Line height',
   breakpoint: 'Breakpoint',
+  dimension: 'Dimension',
+  animation: 'Animation',
+  style: 'Style',
   other: 'Other',
 }
 
@@ -146,6 +152,9 @@ const KIND_TO_TYPE: Record<TokenKind, string | undefined> = {
   letterSpacing: 'dimension',
   lineHeight: 'number',
   breakpoint: 'dimension',
+  dimension: 'dimension',
+  animation: undefined,
+  style: undefined,
   other: undefined,
 }
 
@@ -298,13 +307,16 @@ function kindFor(type: string | undefined, path: string, ext: unknown): TokenKin
       if (/letter.?spacing|tracking/.test(p)) return 'letterSpacing'
       if (/breakpoint|screen|viewport/.test(p)) return 'breakpoint'
       if (/size|width|height|icon|avatar/.test(p)) return 'size'
-      return 'spacing'
+      if (/spac|gap|padding|margin|gutter/.test(p)) return 'spacing'
+      return 'dimension'
     case 'number':
       if (/z-?index|layer|order|elevation/.test(p)) return 'order'
       if (/opacity|alpha/.test(p)) return 'opacity'
       if (/line.?height|leading/.test(p)) return 'lineHeight'
       return 'number'
     default:
+      if (/animation|keyframe/.test(p)) return 'animation'
+      if (/(^|\.)styles?(\.|$)/.test(p)) return 'style'
       return 'other'
   }
 }

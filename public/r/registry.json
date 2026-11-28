@@ -372,6 +372,62 @@
           "type": "registry:component"
         }
       ]
+    },
+    {
+      "name": "animation-token",
+      "type": "registry:component",
+      "title": "AnimationToken",
+      "description": "A token variant with an icon for animations, each a keyframes name with its duration, easing and repeat.",
+      "registryDependencies": ["@tokenui/icon-token"],
+      "dependencies": ["lucide-react"],
+      "files": [
+        {
+          "path": "registry/components/animation-token.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "style-token",
+      "type": "registry:component",
+      "title": "StyleToken",
+      "description": "A token variant with an icon for styles, each a named set of CSS properties such as a card or button surface.",
+      "registryDependencies": ["@tokenui/icon-token"],
+      "dependencies": ["lucide-react"],
+      "files": [
+        {
+          "path": "registry/components/style-token.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "cubic-bezier-token",
+      "type": "registry:component",
+      "title": "CubicBezierToken",
+      "description": "A token variant with an icon for easing curves.",
+      "registryDependencies": ["@tokenui/icon-token"],
+      "dependencies": ["lucide-react"],
+      "files": [
+        {
+          "path": "registry/components/cubic-bezier-token.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "dimension-token",
+      "type": "registry:component",
+      "title": "DimensionToken",
+      "description": "A token variant with an icon for any distance that is not spacing, radius or size.",
+      "registryDependencies": ["@tokenui/icon-token"],
+      "dependencies": ["lucide-react"],
+      "files": [
+        {
+          "path": "registry/components/dimension-token.tsx",
+          "type": "registry:component"
+        }
+      ]
     }
   ]
 }

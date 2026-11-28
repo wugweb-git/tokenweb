@@ -1,0 +1,55 @@
+---
+title: CubicBezierToken
+description: A token variant with an icon for documenting easing curves.
+---
+
+import { CubicBezierToken } from '@/registry/components/cubic-bezier-token'
+
+## Overview
+
+**CubicBezierToken** is a variant of the Token component for easing curves. It shows an icon next to the token name and the exact value in a tooltip.
+
+This component uses the `cubicBezier` type from the [W3C Design Tokens specification](https://www.designtokens.org/tr/2025.10/format/#cubic-bezier) (§8.6).
+
+## Installation
+
+<Installer packageName="cubic-bezier-token" />
+
+## Usage
+
+<Preview code={`import { CubicBezierToken } from '@/components/cubic-bezier-token'
+
+  <div className="flex gap-2 flex-wrap">
+    <CubicBezierToken name="ease-standard" value="cubic-bezier(0.4, 0, 0.2, 1)" />
+    <CubicBezierToken name="ease-out" value="cubic-bezier(0, 0, 0.2, 1)" />
+    <CubicBezierToken name="ease-in" value="cubic-bezier(0.4, 0, 1, 1)" />
+    <CubicBezierToken name="ease-spring" value="cubic-bezier(0.34, 1.56, 0.64, 1)" />
+  </div>`}>
+  <div className="flex gap-2 flex-wrap">
+    <CubicBezierToken name="ease-standard" value="cubic-bezier(0.4, 0, 0.2, 1)" />
+    <CubicBezierToken name="ease-out" value="cubic-bezier(0, 0, 0.2, 1)" />
+    <CubicBezierToken name="ease-in" value="cubic-bezier(0.4, 0, 1, 1)" />
+    <CubicBezierToken name="ease-spring" value="cubic-bezier(0.34, 1.56, 0.64, 1)" />
+  </div>
+</Preview>
+
+<VariantNote />
+
+## API Reference
+
+### CubicBezierToken
+
+<AutoTypeTable
+  type={`
+export type CubicBezierTokenProps = {
+  /** The token name */
+  name: string
+  /** The token value */
+  value: string
+  /** Optional icon className override */
+  iconClassName?: string
+  /** Optional custom children inside the indicator */
+  children?: React.ReactNode
+}
+`}
+/>

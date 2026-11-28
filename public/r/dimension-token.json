@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "dimension-token",
+  "type": "registry:component",
+  "title": "DimensionToken",
+  "description": "A token variant with an icon for any distance that is not spacing, radius or size.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@tokenui/icon-token"
+  ],
+  "files": [
+    {
+      "path": "registry/components/dimension-token.tsx",
+      "content": "'use client'\n\nimport { MoveDiagonal } from 'lucide-react'\n\nimport { BaseIconToken, type BaseIconTokenProps } from './icon-token'\n\ntype DimensionTokenProps = Omit<BaseIconTokenProps, 'icon'> & {\n  icon?: BaseIconTokenProps['icon']\n}\n\nfunction DimensionToken({ icon: Icon = MoveDiagonal, ...props }: DimensionTokenProps) {\n  return <BaseIconToken icon={Icon} {...props} />\n}\n\nexport { DimensionToken, type DimensionTokenProps }\n",
+      "type": "registry:component"
+    }
+  ]
+}
