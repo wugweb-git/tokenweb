@@ -36,6 +36,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -49,3 +50,7 @@ next-env.d.ts
 
 .idea
 package-lock.json
+# cloudflare
+.open-next
+.wrangler
+.dev.vars*
