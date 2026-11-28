@@ -1,0 +1,55 @@
+---
+title: SizeToken
+description: A token variant with an icon for documenting sizes such as icon, avatar or control dimensions.
+---
+
+import { SizeToken } from '@/registry/components/size-token'
+
+## Overview
+
+**SizeToken** is a variant of the Token component for sizes such as icon, avatar or control dimensions. It shows an icon next to the token name and the exact value in a tooltip.
+
+This component uses the `dimension` type from the [W3C Design Tokens specification](https://www.designtokens.org/tr/2025.10/format/#dimension) (§8.2).
+
+## Installation
+
+<Installer packageName="size-token" />
+
+## Usage
+
+<Preview code={`import { SizeToken } from '@/components/size-token'
+
+  <div className="flex gap-2 flex-wrap">
+    <SizeToken name="size-icon" value="16px" />
+    <SizeToken name="size-avatar" value="40px" />
+    <SizeToken name="size-control" value="44px" />
+    <SizeToken name="size-hero" value="320px" />
+  </div>`}>
+  <div className="flex gap-2 flex-wrap">
+    <SizeToken name="size-icon" value="16px" />
+    <SizeToken name="size-avatar" value="40px" />
+    <SizeToken name="size-control" value="44px" />
+    <SizeToken name="size-hero" value="320px" />
+  </div>
+</Preview>
+
+<VariantNote />
+
+## API Reference
+
+### SizeToken
+
+<AutoTypeTable
+  type={`
+export type SizeTokenProps = {
+  /** The token name */
+  name: string
+  /** The token value */
+  value: string
+  /** Optional icon className override */
+  iconClassName?: string
+  /** Optional custom children inside the indicator */
+  children?: React.ReactNode
+}
+`}
+/>

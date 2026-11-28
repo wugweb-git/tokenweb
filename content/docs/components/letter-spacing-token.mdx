@@ -1,0 +1,55 @@
+---
+title: LetterSpacingToken
+description: A token variant with an icon for documenting letter spacing (tracking).
+---
+
+import { LetterSpacingToken } from '@/registry/components/letter-spacing-token'
+
+## Overview
+
+**LetterSpacingToken** is a variant of the Token component for letter spacing (tracking). It shows an icon next to the token name and the exact value in a tooltip.
+
+This component uses the `dimension` type from the [W3C Design Tokens specification](https://www.designtokens.org/tr/2025.10/format/#dimension) (§8.2).
+
+## Installation
+
+<Installer packageName="letter-spacing-token" />
+
+## Usage
+
+<Preview code={`import { LetterSpacingToken } from '@/components/letter-spacing-token'
+
+  <div className="flex gap-2 flex-wrap">
+    <LetterSpacingToken name="tracking-tight" value="-0.02em" />
+    <LetterSpacingToken name="tracking-normal" value="0em" />
+    <LetterSpacingToken name="tracking-wide" value="0.05em" />
+    <LetterSpacingToken name="tracking-caps" value="0.12em" />
+  </div>`}>
+  <div className="flex gap-2 flex-wrap">
+    <LetterSpacingToken name="tracking-tight" value="-0.02em" />
+    <LetterSpacingToken name="tracking-normal" value="0em" />
+    <LetterSpacingToken name="tracking-wide" value="0.05em" />
+    <LetterSpacingToken name="tracking-caps" value="0.12em" />
+  </div>
+</Preview>
+
+<VariantNote />
+
+## API Reference
+
+### LetterSpacingToken
+
+<AutoTypeTable
+  type={`
+export type LetterSpacingTokenProps = {
+  /** The token name */
+  name: string
+  /** The token value */
+  value: string
+  /** Optional icon className override */
+  iconClassName?: string
+  /** Optional custom children inside the indicator */
+  children?: React.ReactNode
+}
+`}
+/>

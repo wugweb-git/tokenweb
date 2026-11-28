@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "stroke-style-token",
+  "type": "registry:component",
+  "title": "StrokeStyleToken",
+  "description": "A token variant with an icon for line styles such as solid, dashed or dotted.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@tokenui/icon-token"
+  ],
+  "files": [
+    {
+      "path": "registry/components/stroke-style-token.tsx",
+      "content": "'use client'\n\nimport { Ellipsis } from 'lucide-react'\n\nimport { BaseIconToken, type BaseIconTokenProps } from './icon-token'\n\ntype StrokeStyleTokenProps = Omit<BaseIconTokenProps, 'icon'> & {\n  icon?: BaseIconTokenProps['icon']\n}\n\nfunction StrokeStyleToken({ icon: Icon = Ellipsis, ...props }: StrokeStyleTokenProps) {\n  return <BaseIconToken icon={Icon} {...props} />\n}\n\nexport { StrokeStyleToken, type StrokeStyleTokenProps }\n",
+      "type": "registry:component"
+    }
+  ]
+}

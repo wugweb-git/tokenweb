@@ -1,0 +1,53 @@
+---
+title: TransitionToken
+description: A token variant with an icon for documenting transitions made of a duration, delay and easing.
+---
+
+import { TransitionToken } from '@/registry/components/transition-token'
+
+## Overview
+
+**TransitionToken** is a variant of the Token component for transitions made of a duration, delay and easing. It shows an icon next to the token name and the exact value in a tooltip.
+
+This component uses the `transition` type from the [W3C Design Tokens specification](https://www.designtokens.org/tr/2025.10/format/#transition) (§9.5).
+
+## Installation
+
+<Installer packageName="transition-token" />
+
+## Usage
+
+<Preview code={`import { TransitionToken } from '@/components/transition-token'
+
+  <div className="flex gap-2 flex-wrap">
+    <TransitionToken name="transition-fast" value="120ms cubic-bezier(0.4, 0, 0.2, 1)" />
+    <TransitionToken name="transition-base" value="200ms cubic-bezier(0.4, 0, 0.2, 1)" />
+    <TransitionToken name="transition-spring" value="320ms cubic-bezier(0.34, 1.26, 0.64, 1)" />
+  </div>`}>
+  <div className="flex gap-2 flex-wrap">
+    <TransitionToken name="transition-fast" value="120ms cubic-bezier(0.4, 0, 0.2, 1)" />
+    <TransitionToken name="transition-base" value="200ms cubic-bezier(0.4, 0, 0.2, 1)" />
+    <TransitionToken name="transition-spring" value="320ms cubic-bezier(0.34, 1.26, 0.64, 1)" />
+  </div>
+</Preview>
+
+<VariantNote />
+
+## API Reference
+
+### TransitionToken
+
+<AutoTypeTable
+  type={`
+export type TransitionTokenProps = {
+  /** The token name */
+  name: string
+  /** The token value */
+  value: string
+  /** Optional icon className override */
+  iconClassName?: string
+  /** Optional custom children inside the indicator */
+  children?: React.ReactNode
+}
+`}
+/>

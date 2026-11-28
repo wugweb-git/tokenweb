@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "border-token",
+  "type": "registry:component",
+  "title": "BorderToken",
+  "description": "A token variant with an icon for borders made of a width, style and colour.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@tokenui/icon-token"
+  ],
+  "files": [
+    {
+      "path": "registry/components/border-token.tsx",
+      "content": "'use client'\n\nimport { Square } from 'lucide-react'\n\nimport { BaseIconToken, type BaseIconTokenProps } from './icon-token'\n\ntype BorderTokenProps = Omit<BaseIconTokenProps, 'icon'> & {\n  icon?: BaseIconTokenProps['icon']\n}\n\nfunction BorderToken({ icon: Icon = Square, ...props }: BorderTokenProps) {\n  return <BaseIconToken icon={Icon} {...props} />\n}\n\nexport { BorderToken, type BorderTokenProps }\n",
+      "type": "registry:component"
+    }
+  ]
+}

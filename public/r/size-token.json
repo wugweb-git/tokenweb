@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "size-token",
+  "type": "registry:component",
+  "title": "SizeToken",
+  "description": "A token variant with an icon for sizes such as icon, avatar or control dimensions.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@tokenui/icon-token"
+  ],
+  "files": [
+    {
+      "path": "registry/components/size-token.tsx",
+      "content": "'use client'\n\nimport { Ruler } from 'lucide-react'\n\nimport { BaseIconToken, type BaseIconTokenProps } from './icon-token'\n\ntype SizeTokenProps = Omit<BaseIconTokenProps, 'icon'> & {\n  icon?: BaseIconTokenProps['icon']\n}\n\nfunction SizeToken({ icon: Icon = Ruler, ...props }: SizeTokenProps) {\n  return <BaseIconToken icon={Icon} {...props} />\n}\n\nexport { SizeToken, type SizeTokenProps }\n",
+      "type": "registry:component"
+    }
+  ]
+}

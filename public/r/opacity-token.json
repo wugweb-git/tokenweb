@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "opacity-token",
+  "type": "registry:component",
+  "title": "OpacityToken",
+  "description": "A token variant with an icon for opacity levels.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@tokenui/icon-token"
+  ],
+  "files": [
+    {
+      "path": "registry/components/opacity-token.tsx",
+      "content": "'use client'\n\nimport { Droplet } from 'lucide-react'\n\nimport { BaseIconToken, type BaseIconTokenProps } from './icon-token'\n\ntype OpacityTokenProps = Omit<BaseIconTokenProps, 'icon'> & {\n  icon?: BaseIconTokenProps['icon']\n}\n\nfunction OpacityToken({ icon: Icon = Droplet, ...props }: OpacityTokenProps) {\n  return <BaseIconToken icon={Icon} {...props} />\n}\n\nexport { OpacityToken, type OpacityTokenProps }\n",
+      "type": "registry:component"
+    }
+  ]
+}

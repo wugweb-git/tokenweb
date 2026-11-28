@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "breakpoint-token",
+  "type": "registry:component",
+  "title": "BreakpointToken",
+  "description": "A token variant with an icon for responsive breakpoints.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@tokenui/icon-token"
+  ],
+  "files": [
+    {
+      "path": "registry/components/breakpoint-token.tsx",
+      "content": "'use client'\n\nimport { MonitorSmartphone } from 'lucide-react'\n\nimport { BaseIconToken, type BaseIconTokenProps } from './icon-token'\n\ntype BreakpointTokenProps = Omit<BaseIconTokenProps, 'icon'> & {\n  icon?: BaseIconTokenProps['icon']\n}\n\nfunction BreakpointToken({ icon: Icon = MonitorSmartphone, ...props }: BreakpointTokenProps) {\n  return <BaseIconToken icon={Icon} {...props} />\n}\n\nexport { BreakpointToken, type BreakpointTokenProps }\n",
+      "type": "registry:component"
+    }
+  ]
+}

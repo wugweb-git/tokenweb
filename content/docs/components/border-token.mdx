@@ -1,0 +1,55 @@
+---
+title: BorderToken
+description: A token variant with an icon for documenting borders made of a width, style and colour.
+---
+
+import { BorderToken } from '@/registry/components/border-token'
+
+## Overview
+
+**BorderToken** is a variant of the Token component for borders made of a width, style and colour. It shows an icon next to the token name and the exact value in a tooltip.
+
+This component uses the `border` type from the [W3C Design Tokens specification](https://www.designtokens.org/tr/2025.10/format/#border) (§9.3).
+
+## Installation
+
+<Installer packageName="border-token" />
+
+## Usage
+
+<Preview code={`import { BorderToken } from '@/components/border-token'
+
+  <div className="flex gap-2 flex-wrap">
+    <BorderToken name="border-default" value="1px solid #e2e8f0" />
+    <BorderToken name="border-strong" value="2px solid #0f172a" />
+    <BorderToken name="border-dashed" value="1px dashed #94a3b8" />
+    <BorderToken name="border-focus" value="2px solid #3b82f6" />
+  </div>`}>
+  <div className="flex gap-2 flex-wrap">
+    <BorderToken name="border-default" value="1px solid #e2e8f0" />
+    <BorderToken name="border-strong" value="2px solid #0f172a" />
+    <BorderToken name="border-dashed" value="1px dashed #94a3b8" />
+    <BorderToken name="border-focus" value="2px solid #3b82f6" />
+  </div>
+</Preview>
+
+<VariantNote />
+
+## API Reference
+
+### BorderToken
+
+<AutoTypeTable
+  type={`
+export type BorderTokenProps = {
+  /** The token name */
+  name: string
+  /** The token value */
+  value: string
+  /** Optional icon className override */
+  iconClassName?: string
+  /** Optional custom children inside the indicator */
+  children?: React.ReactNode
+}
+`}
+/>

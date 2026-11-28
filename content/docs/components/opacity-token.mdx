@@ -1,0 +1,55 @@
+---
+title: OpacityToken
+description: A token variant with an icon for documenting opacity levels.
+---
+
+import { OpacityToken } from '@/registry/components/opacity-token'
+
+## Overview
+
+**OpacityToken** is a variant of the Token component for opacity levels. It shows an icon next to the token name and the exact value in a tooltip.
+
+This component uses the `number` type from the [W3C Design Tokens specification](https://www.designtokens.org/tr/2025.10/format/#number) (§8.7).
+
+## Installation
+
+<Installer packageName="opacity-token" />
+
+## Usage
+
+<Preview code={`import { OpacityToken } from '@/components/opacity-token'
+
+  <div className="flex gap-2 flex-wrap">
+    <OpacityToken name="opacity-disabled" value="0.4" />
+    <OpacityToken name="opacity-muted" value="0.6" />
+    <OpacityToken name="opacity-overlay" value="0.8" />
+    <OpacityToken name="opacity-full" value="1" />
+  </div>`}>
+  <div className="flex gap-2 flex-wrap">
+    <OpacityToken name="opacity-disabled" value="0.4" />
+    <OpacityToken name="opacity-muted" value="0.6" />
+    <OpacityToken name="opacity-overlay" value="0.8" />
+    <OpacityToken name="opacity-full" value="1" />
+  </div>
+</Preview>
+
+<VariantNote />
+
+## API Reference
+
+### OpacityToken
+
+<AutoTypeTable
+  type={`
+export type OpacityTokenProps = {
+  /** The token name */
+  name: string
+  /** The token value */
+  value: string
+  /** Optional icon className override */
+  iconClassName?: string
+  /** Optional custom children inside the indicator */
+  children?: React.ReactNode
+}
+`}
+/>

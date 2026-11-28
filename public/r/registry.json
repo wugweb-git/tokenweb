@@ -232,6 +232,146 @@
           "type": "registry:component"
         }
       ]
+    },
+    {
+      "name": "size-token",
+      "type": "registry:component",
+      "title": "SizeToken",
+      "description": "A token variant with an icon for sizes such as icon, avatar or control dimensions.",
+      "registryDependencies": ["@tokenui/icon-token"],
+      "dependencies": ["lucide-react"],
+      "files": [
+        {
+          "path": "registry/components/size-token.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "border-width-token",
+      "type": "registry:component",
+      "title": "BorderWidthToken",
+      "description": "A token variant with an icon for border and stroke widths.",
+      "registryDependencies": ["@tokenui/icon-token"],
+      "dependencies": ["lucide-react"],
+      "files": [
+        {
+          "path": "registry/components/border-width-token.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "border-token",
+      "type": "registry:component",
+      "title": "BorderToken",
+      "description": "A token variant with an icon for borders made of a width, style and colour.",
+      "registryDependencies": ["@tokenui/icon-token"],
+      "dependencies": ["lucide-react"],
+      "files": [
+        {
+          "path": "registry/components/border-token.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "stroke-style-token",
+      "type": "registry:component",
+      "title": "StrokeStyleToken",
+      "description": "A token variant with an icon for line styles such as solid, dashed or dotted.",
+      "registryDependencies": ["@tokenui/icon-token"],
+      "dependencies": ["lucide-react"],
+      "files": [
+        {
+          "path": "registry/components/stroke-style-token.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "gradient-token",
+      "type": "registry:component",
+      "title": "GradientToken",
+      "description": "A token variant with an icon for colour gradients.",
+      "registryDependencies": ["@tokenui/icon-token"],
+      "dependencies": ["lucide-react"],
+      "files": [
+        {
+          "path": "registry/components/gradient-token.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "transition-token",
+      "type": "registry:component",
+      "title": "TransitionToken",
+      "description": "A token variant with an icon for transitions made of a duration, delay and easing.",
+      "registryDependencies": ["@tokenui/icon-token"],
+      "dependencies": ["lucide-react"],
+      "files": [
+        {
+          "path": "registry/components/transition-token.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "opacity-token",
+      "type": "registry:component",
+      "title": "OpacityToken",
+      "description": "A token variant with an icon for opacity levels.",
+      "registryDependencies": ["@tokenui/icon-token"],
+      "dependencies": ["lucide-react"],
+      "files": [
+        {
+          "path": "registry/components/opacity-token.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "letter-spacing-token",
+      "type": "registry:component",
+      "title": "LetterSpacingToken",
+      "description": "A token variant with an icon for letter spacing (tracking).",
+      "registryDependencies": ["@tokenui/icon-token"],
+      "dependencies": ["lucide-react"],
+      "files": [
+        {
+          "path": "registry/components/letter-spacing-token.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "line-height-token",
+      "type": "registry:component",
+      "title": "LineHeightToken",
+      "description": "A token variant with an icon for line heights.",
+      "registryDependencies": ["@tokenui/icon-token"],
+      "dependencies": ["lucide-react"],
+      "files": [
+        {
+          "path": "registry/components/line-height-token.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "breakpoint-token",
+      "type": "registry:component",
+      "title": "BreakpointToken",
+      "description": "A token variant with an icon for responsive breakpoints.",
+      "registryDependencies": ["@tokenui/icon-token"],
+      "dependencies": ["lucide-react"],
+      "files": [
+        {
+          "path": "registry/components/breakpoint-token.tsx",
+          "type": "registry:component"
+        }
+      ]
     }
   ]
 }

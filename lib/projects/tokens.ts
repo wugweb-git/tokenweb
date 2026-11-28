@@ -19,6 +19,16 @@ export const TOKEN_KINDS = [
   'shadow',
   'number',
   'order',
+  'size',
+  'borderWidth',
+  'border',
+  'strokeStyle',
+  'gradient',
+  'transition',
+  'opacity',
+  'letterSpacing',
+  'lineHeight',
+  'breakpoint',
   'other',
 ] as const
 
@@ -36,6 +46,16 @@ export const KIND_LABELS: Record<TokenKind, string> = {
   shadow: 'Shadow',
   number: 'Number',
   order: 'Z-index',
+  size: 'Size',
+  borderWidth: 'Border width',
+  border: 'Border',
+  strokeStyle: 'Stroke style',
+  gradient: 'Gradient',
+  transition: 'Transition',
+  opacity: 'Opacity',
+  letterSpacing: 'Letter spacing',
+  lineHeight: 'Line height',
+  breakpoint: 'Breakpoint',
   other: 'Other',
 }
 
@@ -116,6 +136,16 @@ const KIND_TO_TYPE: Record<TokenKind, string | undefined> = {
   shadow: 'shadow',
   number: 'number',
   order: 'number',
+  size: 'dimension',
+  borderWidth: 'dimension',
+  border: 'border',
+  strokeStyle: 'strokeStyle',
+  gradient: 'gradient',
+  transition: 'transition',
+  opacity: 'number',
+  letterSpacing: 'dimension',
+  lineHeight: 'number',
+  breakpoint: 'dimension',
   other: undefined,
 }
 
@@ -214,13 +244,38 @@ function valueString(type: string | undefined, v: unknown): string {
       return shadowString(v)
     case 'typography':
       return typographyString(v)
+    case 'border': {
+      const o = (v ?? {}) as Record<string, unknown>
+      const style = typeof o.style === 'string' ? o.style : 'solid'
+      return `${withUnit(o.width ?? '1px')} ${style} ${colorString(o.color ?? 'currentColor')}`
+    }
+    case 'strokeStyle':
+      return 'solid'
+    case 'gradient':
+      return Array.isArray(v)
+        ? `linear-gradient(90deg, ${v
+            .map(s => {
+              const o = (s ?? {}) as Record<string, unknown>
+              return `${colorString(o.color)} ${Math.round(Number(o.position ?? 0) * 100)}%`
+            })
+            .join(', ')})`
+        : JSON.stringify(v)
+    case 'transition': {
+      const o = (v ?? {}) as Record<string, unknown>
+      const ease = Array.isArray(o.timingFunction)
+        ? `cubic-bezier(${o.timingFunction.join(', ')})`
+        : 'ease'
+      const delay = o.delay !== undefined ? ` ${withUnit(o.delay)}` : ''
+      return `${withUnit(o.duration ?? '0ms')} ${ease}${delay}`
+    }
     default:
       return typeof v === 'object' ? JSON.stringify(v) : String(v)
   }
 }
 
 function kindFor(type: string | undefined, path: string, ext: unknown): TokenKind {
-  const declared = (ext as { 'dev.tokenweb'?: { kind?: unknown } } | undefined)?.['dev.tokenweb']?.kind
+  const declared = (ext as { 'dev.tokenweb'?: { kind?: unknown } } | undefined)?.['dev.tokenweb']
+    ?.kind
   if (TOKEN_KINDS.includes(declared as TokenKind)) return declared as TokenKind
   const p = path.toLowerCase()
   switch (type) {
@@ -232,10 +287,23 @@ function kindFor(type: string | undefined, path: string, ext: unknown): TokenKin
     case 'cubicBezier':
     case 'shadow':
       return type
+    case 'border':
+    case 'strokeStyle':
+    case 'gradient':
+    case 'transition':
+      return type
     case 'dimension':
-      return /radius|round|corner/.test(p) ? 'radius' : 'spacing'
+      if (/radius|round|corner/.test(p)) return 'radius'
+      if (/border.?width|stroke.?width/.test(p)) return 'borderWidth'
+      if (/letter.?spacing|tracking/.test(p)) return 'letterSpacing'
+      if (/breakpoint|screen|viewport/.test(p)) return 'breakpoint'
+      if (/size|width|height|icon|avatar/.test(p)) return 'size'
+      return 'spacing'
     case 'number':
-      return /z-?index|layer|order|elevation/.test(p) ? 'order' : 'number'
+      if (/z-?index|layer|order|elevation/.test(p)) return 'order'
+      if (/opacity|alpha/.test(p)) return 'opacity'
+      if (/line.?height|leading/.test(p)) return 'lineHeight'
+      return 'number'
     default:
       return 'other'
   }
@@ -261,7 +329,8 @@ export function fromDtcg(doc: unknown): ProjectToken[] {
       return
     }
     for (const [key, child] of Object.entries(node)) {
-      if (key.startsWith('$') || !child || typeof child !== 'object' || Array.isArray(child)) continue
+      if (key.startsWith('$') || !child || typeof child !== 'object' || Array.isArray(child))
+        continue
       walk(child as Record<string, unknown>, [...path, key], type)
     }
   }
@@ -272,5 +341,8 @@ export function fromDtcg(doc: unknown): ProjectToken[] {
 
 /** The kinds a project has, in display order, for the page's table of contents. */
 export function kindsOf(tokens: ProjectToken[]) {
-  return TOKEN_KINDS.filter(k => tokens.some(t => t.kind === k)).map(k => ({ kind: k, label: KIND_LABELS[k] }))
+  return TOKEN_KINDS.filter(k => tokens.some(t => t.kind === k)).map(k => ({
+    kind: k,
+    label: KIND_LABELS[k],
+  }))
 }

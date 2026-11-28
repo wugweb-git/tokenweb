@@ -1,0 +1,55 @@
+---
+title: LineHeightToken
+description: A token variant with an icon for documenting line heights.
+---
+
+import { LineHeightToken } from '@/registry/components/line-height-token'
+
+## Overview
+
+**LineHeightToken** is a variant of the Token component for line heights. It shows an icon next to the token name and the exact value in a tooltip.
+
+This component uses the `number` type from the [W3C Design Tokens specification](https://www.designtokens.org/tr/2025.10/format/#number) (§8.7).
+
+## Installation
+
+<Installer packageName="line-height-token" />
+
+## Usage
+
+<Preview code={`import { LineHeightToken } from '@/components/line-height-token'
+
+  <div className="flex gap-2 flex-wrap">
+    <LineHeightToken name="leading-tight" value="1.2" />
+    <LineHeightToken name="leading-snug" value="1.35" />
+    <LineHeightToken name="leading-normal" value="1.5" />
+    <LineHeightToken name="leading-loose" value="1.8" />
+  </div>`}>
+  <div className="flex gap-2 flex-wrap">
+    <LineHeightToken name="leading-tight" value="1.2" />
+    <LineHeightToken name="leading-snug" value="1.35" />
+    <LineHeightToken name="leading-normal" value="1.5" />
+    <LineHeightToken name="leading-loose" value="1.8" />
+  </div>
+</Preview>
+
+<VariantNote />
+
+## API Reference
+
+### LineHeightToken
+
+<AutoTypeTable
+  type={`
+export type LineHeightTokenProps = {
+  /** The token name */
+  name: string
+  /** The token value */
+  value: string
+  /** Optional icon className override */
+  iconClassName?: string
+  /** Optional custom children inside the indicator */
+  children?: React.ReactNode
+}
+`}
+/>
