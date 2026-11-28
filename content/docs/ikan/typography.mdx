@@ -1,0 +1,104 @@
+---
+title: "Typography"
+description: "iKAN's two typefaces and its 17 type roles."
+---
+
+import { TypographyToken } from "@/registry/components/typography-token";
+import { FontFamilyToken } from "@/registry/components/font-family-token";
+import { FontWeightToken } from "@/registry/components/font-weight-token";
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&family=Sora:wght@500;600&display=swap" />
+
+Values come from `src/styles.css` and `DESIGN-SYSTEM.md` in the ikan2 app. There is no responsive typography: every role is the same at every screen width.
+
+## Typefaces
+
+<div className="flex flex-wrap gap-2">
+  <FontFamilyToken name="--font-display" value="Sora, ui-sans-serif, system-ui, sans-serif" />
+  <FontFamilyToken name="--font-sans" value="Manrope, ui-sans-serif, system-ui, sans-serif" />
+</div>
+
+Sora sets headlines and titles; Manrope sets body copy and labels. Sora is only loaded from weight 500 up.
+
+## Weights
+
+<div className="flex flex-wrap gap-2">
+  <FontWeightToken name="regular" value="400" />
+  <FontWeightToken name="medium" value="500" />
+  <FontWeightToken name="semibold" value="600" />
+</div>
+
+## Type roles
+
+Each role fixes size, line height, weight and tracking together, so text is styled by what it is, not by a pixel value. Values are size / line height / weight / tracking.
+
+<div className="not-prose divide-y rounded-md border">
+  <div className="flex flex-col gap-2 p-4">
+    <TypographyToken name="type-display-lg" value="Sora 52/58 · 600 · -0.02em" />
+    <div style={{ fontFamily: "Sora, ui-sans-serif, system-ui, sans-serif", fontSize: "52px", lineHeight: "58px", fontWeight: 600, letterSpacing: "-0.02em" }}>Display L — mental wellness that fits your day</div>
+  </div>
+  <div className="flex flex-col gap-2 p-4">
+    <TypographyToken name="type-display-md" value="Sora 42/48 · 600 · -0.015em" />
+    <div style={{ fontFamily: "Sora, ui-sans-serif, system-ui, sans-serif", fontSize: "42px", lineHeight: "48px", fontWeight: 600, letterSpacing: "-0.015em" }}>Display M — mental wellness that fits your day</div>
+  </div>
+  <div className="flex flex-col gap-2 p-4">
+    <TypographyToken name="type-display-sm" value="Sora 34/40 · 600 · -0.01em" />
+    <div style={{ fontFamily: "Sora, ui-sans-serif, system-ui, sans-serif", fontSize: "34px", lineHeight: "40px", fontWeight: 600, letterSpacing: "-0.01em" }}>Display S — mental wellness that fits your day</div>
+  </div>
+  <div className="flex flex-col gap-2 p-4">
+    <TypographyToken name="type-headline-lg" value="Sora 32/40 · 600 · -0.01em" />
+    <div style={{ fontFamily: "Sora, ui-sans-serif, system-ui, sans-serif", fontSize: "32px", lineHeight: "40px", fontWeight: 600, letterSpacing: "-0.01em" }}>Headline L — mental wellness that fits your day</div>
+  </div>
+  <div className="flex flex-col gap-2 p-4">
+    <TypographyToken name="type-headline-md" value="Sora 28/36 · 600 · -0.01em" />
+    <div style={{ fontFamily: "Sora, ui-sans-serif, system-ui, sans-serif", fontSize: "28px", lineHeight: "36px", fontWeight: 600, letterSpacing: "-0.01em" }}>Headline M — mental wellness that fits your day</div>
+  </div>
+  <div className="flex flex-col gap-2 p-4">
+    <TypographyToken name="type-headline-sm" value="Sora 24/32 · 600 · normal" />
+    <div style={{ fontFamily: "Sora, ui-sans-serif, system-ui, sans-serif", fontSize: "24px", lineHeight: "32px", fontWeight: 600, letterSpacing: "normal" }}>Headline S — mental wellness that fits your day</div>
+  </div>
+  <div className="flex flex-col gap-2 p-4">
+    <TypographyToken name="type-title-lg" value="Sora 22/28 · 600 · normal" />
+    <div style={{ fontFamily: "Sora, ui-sans-serif, system-ui, sans-serif", fontSize: "22px", lineHeight: "28px", fontWeight: 600, letterSpacing: "normal" }}>Title L — mental wellness that fits your day</div>
+  </div>
+  <div className="flex flex-col gap-2 p-4">
+    <TypographyToken name="type-subhead" value="Sora 18/26 · 600 · normal" />
+    <div style={{ fontFamily: "Sora, ui-sans-serif, system-ui, sans-serif", fontSize: "18px", lineHeight: "26px", fontWeight: 600, letterSpacing: "normal" }}>Subhead — mental wellness that fits your day</div>
+  </div>
+  <div className="flex flex-col gap-2 p-4">
+    <TypographyToken name="type-title-md" value="Sora 16/24 · 600 · 0.01em" />
+    <div style={{ fontFamily: "Sora, ui-sans-serif, system-ui, sans-serif", fontSize: "16px", lineHeight: "24px", fontWeight: 600, letterSpacing: "0.01em" }}>Title M — mental wellness that fits your day</div>
+  </div>
+  <div className="flex flex-col gap-2 p-4">
+    <TypographyToken name="type-body-xl" value="Manrope 17/28 · 400 · normal" />
+    <div style={{ fontFamily: "Manrope, ui-sans-serif, system-ui, sans-serif", fontSize: "17px", lineHeight: "28px", fontWeight: 400, letterSpacing: "normal" }}>Body XL — mental wellness that fits your day</div>
+  </div>
+  <div className="flex flex-col gap-2 p-4">
+    <TypographyToken name="type-body-lg" value="Manrope 16/26 · 400 · normal" />
+    <div style={{ fontFamily: "Manrope, ui-sans-serif, system-ui, sans-serif", fontSize: "16px", lineHeight: "26px", fontWeight: 400, letterSpacing: "normal" }}>Body L — mental wellness that fits your day</div>
+  </div>
+  <div className="flex flex-col gap-2 p-4">
+    <TypographyToken name="type-body" value="Manrope 15/24 · 400 · normal" />
+    <div style={{ fontFamily: "Manrope, ui-sans-serif, system-ui, sans-serif", fontSize: "15px", lineHeight: "24px", fontWeight: 400, letterSpacing: "normal" }}>Body — mental wellness that fits your day</div>
+  </div>
+  <div className="flex flex-col gap-2 p-4">
+    <TypographyToken name="type-action" value="Manrope 15/22 · 600 · 0.01em" />
+    <div style={{ fontFamily: "Manrope, ui-sans-serif, system-ui, sans-serif", fontSize: "15px", lineHeight: "22px", fontWeight: 600, letterSpacing: "0.01em" }}>Action — mental wellness that fits your day</div>
+  </div>
+  <div className="flex flex-col gap-2 p-4">
+    <TypographyToken name="type-body-md" value="Manrope 14/21 · 400 · normal" />
+    <div style={{ fontFamily: "Manrope, ui-sans-serif, system-ui, sans-serif", fontSize: "14px", lineHeight: "21px", fontWeight: 400, letterSpacing: "normal" }}>Body M — mental wellness that fits your day</div>
+  </div>
+  <div className="flex flex-col gap-2 p-4">
+    <TypographyToken name="type-body-sm" value="Manrope 13/20 · 400 · normal" />
+    <div style={{ fontFamily: "Manrope, ui-sans-serif, system-ui, sans-serif", fontSize: "13px", lineHeight: "20px", fontWeight: 400, letterSpacing: "normal" }}>Body S — mental wellness that fits your day</div>
+  </div>
+  <div className="flex flex-col gap-2 p-4">
+    <TypographyToken name="type-label-lg" value="Manrope 14/20 · 500 · normal" />
+    <div style={{ fontFamily: "Manrope, ui-sans-serif, system-ui, sans-serif", fontSize: "14px", lineHeight: "20px", fontWeight: 500, letterSpacing: "normal" }}>Label L — mental wellness that fits your day</div>
+  </div>
+  <div className="flex flex-col gap-2 p-4">
+    <TypographyToken name="type-label-md" value="Manrope 12/16 · 500 · 0.01em" />
+    <div style={{ fontFamily: "Manrope, ui-sans-serif, system-ui, sans-serif", fontSize: "12px", lineHeight: "16px", fontWeight: 500, letterSpacing: "0.01em" }}>Label M — mental wellness that fits your day</div>
+  </div>
+</div>

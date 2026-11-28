@@ -1,3 +1,7 @@
 {
-  "pages": ["overview", "components"]
+  "pages": [
+    "overview",
+    "ikan",
+    "components"
+  ]
 }

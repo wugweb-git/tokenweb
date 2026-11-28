@@ -1,0 +1,49 @@
+---
+title: "Radius"
+description: "iKAN's corner radius scale."
+---
+
+import { RadiusToken } from "@/registry/components/radius-token";
+
+Values come from `src/styles.css` in the ikan2 app. Every step is derived from one base, `--radius: 0.75rem` (12px).
+
+<div className="flex flex-wrap gap-2">
+  <RadiusToken name="--radius-sm" value="8px" />
+  <RadiusToken name="--radius-md" value="10px" />
+  <RadiusToken name="--radius-lg" value="12px" />
+  <RadiusToken name="--radius-xl" value="16px" />
+  <RadiusToken name="--radius-2xl" value="20px" />
+  <RadiusToken name="--radius-3xl" value="24px" />
+  <RadiusToken name="--radius-4xl" value="28px" />
+</div>
+
+<div className="not-prose mt-6 flex flex-wrap gap-4">
+  <div className="flex flex-col items-center gap-2">
+    <div className="size-20 border-2 border-foreground/30 bg-muted" style={{ borderRadius: "8px" }} />
+    <span className="font-mono text-xs text-muted-foreground">radius-sm</span>
+  </div>
+  <div className="flex flex-col items-center gap-2">
+    <div className="size-20 border-2 border-foreground/30 bg-muted" style={{ borderRadius: "10px" }} />
+    <span className="font-mono text-xs text-muted-foreground">radius-md</span>
+  </div>
+  <div className="flex flex-col items-center gap-2">
+    <div className="size-20 border-2 border-foreground/30 bg-muted" style={{ borderRadius: "12px" }} />
+    <span className="font-mono text-xs text-muted-foreground">radius-lg</span>
+  </div>
+  <div className="flex flex-col items-center gap-2">
+    <div className="size-20 border-2 border-foreground/30 bg-muted" style={{ borderRadius: "16px" }} />
+    <span className="font-mono text-xs text-muted-foreground">radius-xl</span>
+  </div>
+  <div className="flex flex-col items-center gap-2">
+    <div className="size-20 border-2 border-foreground/30 bg-muted" style={{ borderRadius: "20px" }} />
+    <span className="font-mono text-xs text-muted-foreground">radius-2xl</span>
+  </div>
+  <div className="flex flex-col items-center gap-2">
+    <div className="size-20 border-2 border-foreground/30 bg-muted" style={{ borderRadius: "24px" }} />
+    <span className="font-mono text-xs text-muted-foreground">radius-3xl</span>
+  </div>
+  <div className="flex flex-col items-center gap-2">
+    <div className="size-20 border-2 border-foreground/30 bg-muted" style={{ borderRadius: "28px" }} />
+    <span className="font-mono text-xs text-muted-foreground">radius-4xl</span>
+  </div>
+</div>

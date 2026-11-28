@@ -1,0 +1,11 @@
+{
+  "title": "iKAN",
+  "icon": "Palette",
+  "pages": [
+    "colors",
+    "typography",
+    "radius",
+    "motion",
+    "elevation"
+  ]
+}
