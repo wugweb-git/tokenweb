@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "grid-token",
+  "type": "registry:component",
+  "title": "GridToken",
+  "description": "A token variant with an icon for layout grids, as a CSS grid-template-columns value.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@tokenui/icon-token"
+  ],
+  "files": [
+    {
+      "path": "registry/components/grid-token.tsx",
+      "content": "'use client'\n\nimport { LayoutGrid } from 'lucide-react'\n\nimport { BaseIconToken, type BaseIconTokenProps } from './icon-token'\n\ntype GridTokenProps = Omit<BaseIconTokenProps, 'icon'> & {\n  icon?: BaseIconTokenProps['icon']\n}\n\nfunction GridToken({ icon: Icon = LayoutGrid, ...props }: GridTokenProps) {\n  return <BaseIconToken icon={Icon} {...props} />\n}\n\nexport { GridToken, type GridTokenProps }\n",
+      "type": "registry:component"
+    }
+  ]
+}

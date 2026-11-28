@@ -1,0 +1,53 @@
+---
+title: GutterToken
+description: A token variant with an icon for documenting gutters, the space between layout columns.
+---
+
+import { GutterToken } from '@/registry/components/gutter-token'
+
+## Overview
+
+**GutterToken** is a variant of the Token component for gutters, the space between layout columns. It shows an icon next to the token name and the exact value in a tooltip.
+
+This component uses the `dimension` type from the [W3C Design Tokens specification](https://www.designtokens.org/tr/2025.10/format/#dimension) (§8.2).
+
+## Installation
+
+<Installer packageName="gutter-token" />
+
+## Usage
+
+<Preview code={`import { GutterToken } from '@/components/gutter-token'
+
+  <div className="flex gap-2 flex-wrap">
+    <GutterToken name="gutter-mobile" value="16px" />
+    <GutterToken name="gutter-tablet" value="24px" />
+    <GutterToken name="gutter-desktop" value="32px" />
+  </div>`}>
+  <div className="flex gap-2 flex-wrap">
+    <GutterToken name="gutter-mobile" value="16px" />
+    <GutterToken name="gutter-tablet" value="24px" />
+    <GutterToken name="gutter-desktop" value="32px" />
+  </div>
+</Preview>
+
+<VariantNote />
+
+## API Reference
+
+### GutterToken
+
+<AutoTypeTable
+  type={`
+export type GutterTokenProps = {
+  /** The token name */
+  name: string
+  /** The token value */
+  value: string
+  /** Optional icon className override */
+  iconClassName?: string
+  /** Optional custom children inside the indicator */
+  children?: React.ReactNode
+}
+`}
+/>

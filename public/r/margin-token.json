@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "margin-token",
+  "type": "registry:component",
+  "title": "MarginToken",
+  "description": "A token variant with an icon for margins, the space outside an element.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@tokenui/icon-token"
+  ],
+  "files": [
+    {
+      "path": "registry/components/margin-token.tsx",
+      "content": "'use client'\n\nimport { SquareDashed } from 'lucide-react'\n\nimport { BaseIconToken, type BaseIconTokenProps } from './icon-token'\n\ntype MarginTokenProps = Omit<BaseIconTokenProps, 'icon'> & {\n  icon?: BaseIconTokenProps['icon']\n}\n\nfunction MarginToken({ icon: Icon = SquareDashed, ...props }: MarginTokenProps) {\n  return <BaseIconToken icon={Icon} {...props} />\n}\n\nexport { MarginToken, type MarginTokenProps }\n",
+      "type": "registry:component"
+    }
+  ]
+}

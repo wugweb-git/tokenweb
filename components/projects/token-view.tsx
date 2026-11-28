@@ -30,6 +30,11 @@ import { AnimationToken } from '@/registry/components/animation-token'
 import { CubicBezierToken } from '@/registry/components/cubic-bezier-token'
 import { DimensionToken } from '@/registry/components/dimension-token'
 import { StyleToken } from '@/registry/components/style-token'
+import { GapToken } from '@/registry/components/gap-token'
+import { PaddingToken } from '@/registry/components/padding-token'
+import { MarginToken } from '@/registry/components/margin-token'
+import { GutterToken } from '@/registry/components/gutter-token'
+import { GridToken } from '@/registry/components/grid-token'
 import { BasicToken } from '@/registry/components/token'
 import { TypographyToken } from '@/registry/components/typography-token'
 import { Preview } from '@/components/preview'
@@ -60,6 +65,11 @@ const COMPONENT: Record<TokenKind, [name: string, file: string]> = {
   dimension: ['DimensionToken', 'dimension-token'],
   animation: ['AnimationToken', 'animation-token'],
   style: ['StyleToken', 'style-token'],
+  gap: ['GapToken', 'gap-token'],
+  padding: ['PaddingToken', 'padding-token'],
+  margin: ['MarginToken', 'margin-token'],
+  gutter: ['GutterToken', 'gutter-token'],
+  grid: ['GridToken', 'grid-token'],
   other: ['BasicToken', 'token'],
 }
 
@@ -126,6 +136,16 @@ export function TokenChip({ token }: { token: ProjectToken }) {
       return <AnimationToken {...props} />
     case 'style':
       return <StyleToken {...props} />
+    case 'gap':
+      return <GapToken {...props} />
+    case 'padding':
+      return <PaddingToken {...props} />
+    case 'margin':
+      return <MarginToken {...props} />
+    case 'gutter':
+      return <GutterToken {...props} />
+    case 'grid':
+      return <GridToken {...props} />
     default:
       return <BasicToken {...props} />
   }
@@ -357,6 +377,88 @@ function KindPreview({ kind, tokens }: { kind: TokenKind; tokens: ProjectToken[]
         ))}
       </div>
     )
+  if (kind === 'gap')
+    return (
+      <div className="space-y-3">
+        {tokens.map(t => (
+          <div key={t.path} className="flex items-center gap-3">
+            <span className="text-muted-foreground w-40 shrink-0 truncate font-mono text-xs">
+              {t.path}
+            </span>
+            <div className="flex" style={{ gap: t.value }}>
+              {[0, 1, 2, 3].map(i => (
+                <div key={i} className="bg-primary/70 size-8 rounded-sm" />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    )
+  if (kind === 'padding')
+    return (
+      <div className="flex flex-wrap items-start gap-4">
+        {tokens.map(t => (
+          <div key={t.path} className="flex flex-col items-center gap-2">
+            <div className="bg-primary/25 rounded-md" style={{ padding: t.value }}>
+              <div className="bg-primary/70 h-8 w-16 rounded-sm" />
+            </div>
+            <span className="text-muted-foreground font-mono text-xs">{t.path}</span>
+          </div>
+        ))}
+      </div>
+    )
+  if (kind === 'margin')
+    return (
+      <div className="space-y-3">
+        {tokens.map(t => (
+          <div key={t.path} className="flex items-center gap-3">
+            <span className="text-muted-foreground w-40 shrink-0 truncate font-mono text-xs">
+              {t.path}
+            </span>
+            <div className="border-primary/40 flex items-center rounded-sm border border-dashed">
+              <div className="bg-primary/70 h-8 w-12 rounded-sm" />
+              <div className="bg-primary/70 h-8 w-12 rounded-sm" style={{ marginLeft: t.value }} />
+            </div>
+          </div>
+        ))}
+      </div>
+    )
+  if (kind === 'gutter')
+    return (
+      <div className="space-y-3">
+        {tokens.map(t => (
+          <div key={t.path}>
+            <span className="text-muted-foreground font-mono text-xs">{t.path}</span>
+            <div className="mt-1 grid grid-cols-6" style={{ columnGap: t.value }}>
+              {[0, 1, 2, 3, 4, 5].map(i => (
+                <div key={i} className="bg-primary/25 h-10 rounded-sm" />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    )
+  if (kind === 'grid') {
+    const count = (v: string) => {
+      const r = v.match(/repeat\(\s*(\d+)/)
+      if (r) return Math.min(Number(r[1]), 24)
+      return Math.min(v.trim().split(/\s+(?![^(]*\))/).length, 24)
+    }
+    return (
+      <div className="space-y-3">
+        {tokens.map(t => (
+          <div key={t.path}>
+            <span className="text-muted-foreground font-mono text-xs">{t.path}</span>
+            <div className="mt-1 grid gap-2" style={{ gridTemplateColumns: t.value }}>
+              {Array.from({ length: count(t.value) }, (_, i) => (
+                <div key={i} className="bg-primary/25 h-10 rounded-sm" />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    )
+  }
   if (kind === 'size')
     return (
       <div className="flex flex-wrap items-end gap-4">

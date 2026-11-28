@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "padding-token",
+  "type": "registry:component",
+  "title": "PaddingToken",
+  "description": "A token variant with an icon for padding, the space inside an element.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@tokenui/icon-token"
+  ],
+  "files": [
+    {
+      "path": "registry/components/padding-token.tsx",
+      "content": "'use client'\n\nimport { SquareSquare } from 'lucide-react'\n\nimport { BaseIconToken, type BaseIconTokenProps } from './icon-token'\n\ntype PaddingTokenProps = Omit<BaseIconTokenProps, 'icon'> & {\n  icon?: BaseIconTokenProps['icon']\n}\n\nfunction PaddingToken({ icon: Icon = SquareSquare, ...props }: PaddingTokenProps) {\n  return <BaseIconToken icon={Icon} {...props} />\n}\n\nexport { PaddingToken, type PaddingTokenProps }\n",
+      "type": "registry:component"
+    }
+  ]
+}

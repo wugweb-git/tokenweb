@@ -1,0 +1,55 @@
+---
+title: GridToken
+description: A token variant with an icon for documenting layout grids, as a CSS grid-template-columns value.
+---
+
+import { GridToken } from '@/registry/components/grid-token'
+
+## Overview
+
+**GridToken** is a variant of the Token component for layout grids, as a CSS grid-template-columns value. It shows an icon next to the token name and the exact value in a tooltip.
+
+The W3C Design Tokens specification has no type for this yet, so Token UI exports it as a plain string value with its kind recorded in `$extensions`.
+
+## Installation
+
+<Installer packageName="grid-token" />
+
+## Usage
+
+<Preview code={`import { GridToken } from '@/components/grid-token'
+
+  <div className="flex gap-2 flex-wrap">
+    <GridToken name="grid-mobile" value="repeat(4, minmax(0, 1fr))" />
+    <GridToken name="grid-tablet" value="repeat(8, minmax(0, 1fr))" />
+    <GridToken name="grid-desktop" value="repeat(12, minmax(0, 1fr))" />
+    <GridToken name="grid-sidebar" value="240px minmax(0, 1fr)" />
+  </div>`}>
+  <div className="flex gap-2 flex-wrap">
+    <GridToken name="grid-mobile" value="repeat(4, minmax(0, 1fr))" />
+    <GridToken name="grid-tablet" value="repeat(8, minmax(0, 1fr))" />
+    <GridToken name="grid-desktop" value="repeat(12, minmax(0, 1fr))" />
+    <GridToken name="grid-sidebar" value="240px minmax(0, 1fr)" />
+  </div>
+</Preview>
+
+<VariantNote />
+
+## API Reference
+
+### GridToken
+
+<AutoTypeTable
+  type={`
+export type GridTokenProps = {
+  /** The token name */
+  name: string
+  /** The token value */
+  value: string
+  /** Optional icon className override */
+  iconClassName?: string
+  /** Optional custom children inside the indicator */
+  children?: React.ReactNode
+}
+`}
+/>

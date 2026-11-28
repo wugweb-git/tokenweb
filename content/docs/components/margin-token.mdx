@@ -1,0 +1,55 @@
+---
+title: MarginToken
+description: A token variant with an icon for documenting margins, the space outside an element.
+---
+
+import { MarginToken } from '@/registry/components/margin-token'
+
+## Overview
+
+**MarginToken** is a variant of the Token component for margins, the space outside an element. It shows an icon next to the token name and the exact value in a tooltip.
+
+This component uses the `dimension` type from the [W3C Design Tokens specification](https://www.designtokens.org/tr/2025.10/format/#dimension) (§8.2).
+
+## Installation
+
+<Installer packageName="margin-token" />
+
+## Usage
+
+<Preview code={`import { MarginToken } from '@/components/margin-token'
+
+  <div className="flex gap-2 flex-wrap">
+    <MarginToken name="margin-sm" value="8px" />
+    <MarginToken name="margin-md" value="16px" />
+    <MarginToken name="margin-section" value="48px" />
+    <MarginToken name="margin-page" value="80px" />
+  </div>`}>
+  <div className="flex gap-2 flex-wrap">
+    <MarginToken name="margin-sm" value="8px" />
+    <MarginToken name="margin-md" value="16px" />
+    <MarginToken name="margin-section" value="48px" />
+    <MarginToken name="margin-page" value="80px" />
+  </div>
+</Preview>
+
+<VariantNote />
+
+## API Reference
+
+### MarginToken
+
+<AutoTypeTable
+  type={`
+export type MarginTokenProps = {
+  /** The token name */
+  name: string
+  /** The token value */
+  value: string
+  /** Optional icon className override */
+  iconClassName?: string
+  /** Optional custom children inside the indicator */
+  children?: React.ReactNode
+}
+`}
+/>

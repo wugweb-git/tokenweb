@@ -1,0 +1,55 @@
+---
+title: GapToken
+description: A token variant with an icon for documenting the gap between items in a flex or grid layout.
+---
+
+import { GapToken } from '@/registry/components/gap-token'
+
+## Overview
+
+**GapToken** is a variant of the Token component for the gap between items in a flex or grid layout. It shows an icon next to the token name and the exact value in a tooltip.
+
+This component uses the `dimension` type from the [W3C Design Tokens specification](https://www.designtokens.org/tr/2025.10/format/#dimension) (§8.2).
+
+## Installation
+
+<Installer packageName="gap-token" />
+
+## Usage
+
+<Preview code={`import { GapToken } from '@/components/gap-token'
+
+  <div className="flex gap-2 flex-wrap">
+    <GapToken name="gap-xs" value="4px" />
+    <GapToken name="gap-sm" value="8px" />
+    <GapToken name="gap-md" value="16px" />
+    <GapToken name="gap-lg" value="24px" />
+  </div>`}>
+  <div className="flex gap-2 flex-wrap">
+    <GapToken name="gap-xs" value="4px" />
+    <GapToken name="gap-sm" value="8px" />
+    <GapToken name="gap-md" value="16px" />
+    <GapToken name="gap-lg" value="24px" />
+  </div>
+</Preview>
+
+<VariantNote />
+
+## API Reference
+
+### GapToken
+
+<AutoTypeTable
+  type={`
+export type GapTokenProps = {
+  /** The token name */
+  name: string
+  /** The token value */
+  value: string
+  /** Optional icon className override */
+  iconClassName?: string
+  /** Optional custom children inside the indicator */
+  children?: React.ReactNode
+}
+`}
+/>

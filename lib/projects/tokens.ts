@@ -10,6 +10,10 @@
 export const TOKEN_KINDS = [
   'color',
   'spacing',
+  'gap',
+  'padding',
+  'margin',
+  'gutter',
   'radius',
   'typography',
   'fontFamily',
@@ -32,6 +36,7 @@ export const TOKEN_KINDS = [
   'dimension',
   'animation',
   'style',
+  'grid',
   'other',
 ] as const
 
@@ -40,6 +45,10 @@ export type TokenKind = (typeof TOKEN_KINDS)[number]
 export const KIND_LABELS: Record<TokenKind, string> = {
   color: 'Colour',
   spacing: 'Spacing',
+  gap: 'Gap',
+  padding: 'Padding',
+  margin: 'Margin',
+  gutter: 'Gutter',
   radius: 'Radius',
   typography: 'Typography',
   fontFamily: 'Font family',
@@ -62,6 +71,7 @@ export const KIND_LABELS: Record<TokenKind, string> = {
   dimension: 'Dimension',
   animation: 'Animation',
   style: 'Style',
+  grid: 'Grid',
   other: 'Other',
 }
 
@@ -133,6 +143,10 @@ export function parseTokens(input: unknown): ProjectToken[] {
 const KIND_TO_TYPE: Record<TokenKind, string | undefined> = {
   color: 'color',
   spacing: 'dimension',
+  gap: 'dimension',
+  padding: 'dimension',
+  margin: 'dimension',
+  gutter: 'dimension',
   radius: 'dimension',
   typography: 'typography',
   fontFamily: 'fontFamily',
@@ -155,6 +169,7 @@ const KIND_TO_TYPE: Record<TokenKind, string | undefined> = {
   dimension: 'dimension',
   animation: undefined,
   style: undefined,
+  grid: undefined,
   other: undefined,
 }
 
@@ -307,7 +322,11 @@ function kindFor(type: string | undefined, path: string, ext: unknown): TokenKin
       if (/letter.?spacing|tracking/.test(p)) return 'letterSpacing'
       if (/breakpoint|screen|viewport/.test(p)) return 'breakpoint'
       if (/size|width|height|icon|avatar/.test(p)) return 'size'
-      if (/spac|gap|padding|margin|gutter/.test(p)) return 'spacing'
+      if (/gutter/.test(p)) return 'gutter'
+      if (/gap/.test(p)) return 'gap'
+      if (/padding|inset/.test(p)) return 'padding'
+      if (/margin/.test(p)) return 'margin'
+      if (/spac/.test(p)) return 'spacing'
       return 'dimension'
     case 'number':
       if (/z-?index|layer|order|elevation/.test(p)) return 'order'
@@ -317,6 +336,7 @@ function kindFor(type: string | undefined, path: string, ext: unknown): TokenKin
     default:
       if (/animation|keyframe/.test(p)) return 'animation'
       if (/(^|\.)styles?(\.|$)/.test(p)) return 'style'
+      if (/grid|columns/.test(p)) return 'grid'
       return 'other'
   }
 }

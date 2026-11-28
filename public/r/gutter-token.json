@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "gutter-token",
+  "type": "registry:component",
+  "title": "GutterToken",
+  "description": "A token variant with an icon for gutters, the space between layout columns.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@tokenui/icon-token"
+  ],
+  "files": [
+    {
+      "path": "registry/components/gutter-token.tsx",
+      "content": "'use client'\n\nimport { Columns3 } from 'lucide-react'\n\nimport { BaseIconToken, type BaseIconTokenProps } from './icon-token'\n\ntype GutterTokenProps = Omit<BaseIconTokenProps, 'icon'> & {\n  icon?: BaseIconTokenProps['icon']\n}\n\nfunction GutterToken({ icon: Icon = Columns3, ...props }: GutterTokenProps) {\n  return <BaseIconToken icon={Icon} {...props} />\n}\n\nexport { GutterToken, type GutterTokenProps }\n",
+      "type": "registry:component"
+    }
+  ]
+}

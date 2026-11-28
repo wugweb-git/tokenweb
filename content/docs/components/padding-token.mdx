@@ -1,0 +1,55 @@
+---
+title: PaddingToken
+description: A token variant with an icon for documenting padding, the space inside an element.
+---
+
+import { PaddingToken } from '@/registry/components/padding-token'
+
+## Overview
+
+**PaddingToken** is a variant of the Token component for padding, the space inside an element. It shows an icon next to the token name and the exact value in a tooltip.
+
+This component uses the `dimension` type from the [W3C Design Tokens specification](https://www.designtokens.org/tr/2025.10/format/#dimension) (§8.2).
+
+## Installation
+
+<Installer packageName="padding-token" />
+
+## Usage
+
+<Preview code={`import { PaddingToken } from '@/components/padding-token'
+
+  <div className="flex gap-2 flex-wrap">
+    <PaddingToken name="padding-sm" value="8px" />
+    <PaddingToken name="padding-md" value="16px" />
+    <PaddingToken name="padding-lg" value="24px" />
+    <PaddingToken name="padding-card" value="20px 24px" />
+  </div>`}>
+  <div className="flex gap-2 flex-wrap">
+    <PaddingToken name="padding-sm" value="8px" />
+    <PaddingToken name="padding-md" value="16px" />
+    <PaddingToken name="padding-lg" value="24px" />
+    <PaddingToken name="padding-card" value="20px 24px" />
+  </div>
+</Preview>
+
+<VariantNote />
+
+## API Reference
+
+### PaddingToken
+
+<AutoTypeTable
+  type={`
+export type PaddingTokenProps = {
+  /** The token name */
+  name: string
+  /** The token value */
+  value: string
+  /** Optional icon className override */
+  iconClassName?: string
+  /** Optional custom children inside the indicator */
+  children?: React.ReactNode
+}
+`}
+/>

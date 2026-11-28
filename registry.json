@@ -428,6 +428,76 @@
           "type": "registry:component"
         }
       ]
+    },
+    {
+      "name": "gap-token",
+      "type": "registry:component",
+      "title": "GapToken",
+      "description": "A token variant with an icon for the gap between items in a flex or grid layout.",
+      "registryDependencies": ["@tokenui/icon-token"],
+      "dependencies": ["lucide-react"],
+      "files": [
+        {
+          "path": "registry/components/gap-token.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "padding-token",
+      "type": "registry:component",
+      "title": "PaddingToken",
+      "description": "A token variant with an icon for padding, the space inside an element.",
+      "registryDependencies": ["@tokenui/icon-token"],
+      "dependencies": ["lucide-react"],
+      "files": [
+        {
+          "path": "registry/components/padding-token.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "margin-token",
+      "type": "registry:component",
+      "title": "MarginToken",
+      "description": "A token variant with an icon for margins, the space outside an element.",
+      "registryDependencies": ["@tokenui/icon-token"],
+      "dependencies": ["lucide-react"],
+      "files": [
+        {
+          "path": "registry/components/margin-token.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "gutter-token",
+      "type": "registry:component",
+      "title": "GutterToken",
+      "description": "A token variant with an icon for gutters, the space between layout columns.",
+      "registryDependencies": ["@tokenui/icon-token"],
+      "dependencies": ["lucide-react"],
+      "files": [
+        {
+          "path": "registry/components/gutter-token.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "grid-token",
+      "type": "registry:component",
+      "title": "GridToken",
+      "description": "A token variant with an icon for layout grids, as a CSS grid-template-columns value.",
+      "registryDependencies": ["@tokenui/icon-token"],
+      "dependencies": ["lucide-react"],
+      "files": [
+        {
+          "path": "registry/components/grid-token.tsx",
+          "type": "registry:component"
+        }
+      ]
     }
   ]
 }
