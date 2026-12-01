@@ -3,6 +3,7 @@
 ## 2.1.0
 
 - Data map: a new report page (Quality → Data map) lists every source the scan read in this repo, with how many files, tokens and components came from each, and which kinds of source aren't present. The same list is in `design-library.json` under `meta.sources`.
+- Setup keeps the repo's linters and formatters off the kit: it adds `scripts/design-library/` and `design-library/` to `.prettierignore`, `.eslintignore`, `.stylelintignore` or `.biomeignore` when they exist, and to a single `ignores: [` list in `eslint.config.*`. Before, a repo that lints everything (ikan2) failed CI on the kit's own files.
 - GitHub Pages: `setup --pages` publishes the library at `https://<owner>.github.io/<repo>/`. It turns Pages on with your `gh` sign-in, or prints the two commands. Only the default branch publishes, and only the report, data and exports go up, not the cache or backups. Before this change, Pages was attempted from any branch, so runs on other branches failed.
 
 ## 2.0.0

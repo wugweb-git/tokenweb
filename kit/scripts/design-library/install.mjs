@@ -48,6 +48,27 @@ const have = fs.existsSync(gi) ? fs.readFileSync(gi, 'utf8') : '';
 const missing = LINES.filter((l) => !have.split(/\r?\n/).includes(l));
 if (missing.length) write(gi, have + (have && !have.endsWith('\n') ? '\n' : '') + '\n# design-library (generated)\n' + missing.join('\n') + '\n', `.gitignore: added ${missing.length} line${missing.length > 1 ? 's' : ''}`);
 
+// 2b. Keep the repo's linters and formatters off the kit's own scripts and generated files
+const KIT_PATHS = ['scripts/design-library/', 'design-library/'];
+for (const name of ['.prettierignore', '.eslintignore', '.stylelintignore', '.biomeignore']) {
+  const f = path.join(root, name); if (!fs.existsSync(f)) continue;
+  const txt = fs.readFileSync(f, 'utf8'); const lack = KIT_PATHS.filter((l) => !txt.split(/\r?\n/).includes(l));
+  if (lack.length) write(f, txt + (txt && !txt.endsWith('\n') ? '\n' : '') + '\n# design-library kit (its own code and generated output)\n' + lack.join('\n') + '\n', `${name}: added ${lack.join(', ')}`);
+}
+// ESLint flat config: add to a single top-level ignores list when there is exactly one; otherwise say what to add.
+const eslintCfg = ['eslint.config.js', 'eslint.config.mjs', 'eslint.config.cjs', 'eslint.config.ts'].map((n) => path.join(root, n)).find((f) => fs.existsSync(f));
+if (eslintCfg) {
+  const txt = fs.readFileSync(eslintCfg, 'utf8'); const base = path.basename(eslintCfg);
+  const lack = KIT_PATHS.filter((l) => !txt.includes(`"${l}"`) && !txt.includes(`'${l}'`));
+  const at = [...txt.matchAll(/ignores:\s*\[/g)];
+  if (!lack.length) { /* already ignored */ }
+  else if (at.length === 1) {
+    const q = (txt.match(/ignores:\s*\[\s*(["'])/) || [, '"'])[1]; const indent = (txt.slice(at[0].index + at[0][0].length).match(/^\n([ \t]*)/) || [, '      '])[1];
+    const ins = `\n${indent}// design-library kit: its own code and generated output.` + lack.map((l) => `\n${indent}${q}${l}${q},`).join('');
+    write(eslintCfg, txt.slice(0, at[0].index + at[0][0].length) + ins + txt.slice(at[0].index + at[0][0].length), `${base}: ignores ${lack.join(', ')}`);
+  } else skipped.push(`${base}: add ${lack.map((l) => `"${l}"`).join(', ')} to its ignores so the linter skips the kit's own files`);
+}
+
 // 3. pre-commit hook
 if (argv.includes('--hook')) {
   const body = `# design-library: self-test when the scanner changes, quick strict scan when design files change
