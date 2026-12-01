@@ -59,15 +59,6 @@ if (remote && base) {
 }
 const branches = (opt('branches') || defaultBranch || 'main').split(',').map((s) => s.trim()).filter(Boolean);
 
-// ---------- files ----------
-const listFiles = (dir, rel = '') => fs.readdirSync(path.join(dir, rel), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? listFiles(dir, path.join(rel, e.name)) : [path.join(rel, e.name)]));
-const kitFiles = listFiles(KIT);
-// On update these are replaced; everything else (config, docs, baseline) belongs to the repo and is kept.
-const MANAGED = (f) => f.startsWith(path.join('scripts', 'design-library') + path.sep) || f === path.join('.github', 'workflows', 'design-library.yml') || f === path.join('.github', 'workflows', 'design-library-update.yml') || f === path.join('.github', 'dependabot.yml') || f.startsWith(path.join('.claude', 'skills', 'design-library'));
-const installed = fs.existsSync(path.join(root, 'scripts', 'design-library', 'build-model.mjs'));
-if (installed && !update) die(`the kit is already installed (version ${(() => { try { return fs.readFileSync(path.join(root, 'scripts/design-library/VERSION'), 'utf8').trim(); } catch { return 'unknown'; } })()}). Use --update to upgrade it to ${VERSION}.`);
-if (!installed && update) die('the kit is not installed yet; run without --update.');
-
 // ---------- --auto: start a branch before anything is written ----------
 const setupBranch = update ? `design-library/update-${VERSION}` : 'design-library/setup';
 if (auto) {
@@ -78,6 +69,15 @@ if (auto) {
   if (git(`switch -q -c ${setupBranch} ${from}`) === null) die(`could not create branch ${setupBranch}${from ? ` from ${from}` : ''}.`);
   out.did.push(`created branch ${setupBranch}${from ? ` from ${from}` : ''}`);
 }
+
+// ---------- files ----------
+const listFiles = (dir, rel = '') => fs.readdirSync(path.join(dir, rel), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? listFiles(dir, path.join(rel, e.name)) : [path.join(rel, e.name)]));
+const kitFiles = listFiles(KIT);
+// On update these are replaced; everything else (config, docs, baseline) belongs to the repo and is kept.
+const MANAGED = (f) => f.startsWith(path.join('scripts', 'design-library') + path.sep) || f === path.join('.github', 'workflows', 'design-library.yml') || f === path.join('.github', 'workflows', 'design-library-update.yml') || f === path.join('.github', 'dependabot.yml') || f.startsWith(path.join('.claude', 'skills', 'design-library'));
+const installed = fs.existsSync(path.join(root, 'scripts', 'design-library', 'build-model.mjs'));
+if (installed && !update) die(`the kit is already installed (version ${(() => { try { return fs.readFileSync(path.join(root, 'scripts/design-library/VERSION'), 'utf8').trim(); } catch { return 'unknown'; } })()}). Use --update to upgrade it to ${VERSION}.`);
+if (!installed && update) die('the kit is not installed yet; run without --update.');
 
 const conflicts = [];
 const plan = [];
@@ -157,7 +157,8 @@ if (auto) {
 // ---------- report ----------
 const slug = (remote || '').replace(/\.git$/, '').match(/github\.com[:/](.+\/.+)$/)?.[1];
 console.log(`design-library-kit ${VERSION} ${update ? 'update' : 'install'}${dry ? ' (dry run: nothing changed)' : ''} in ${root}`);
-console.log(`Branches: base ${base || '(unknown)'} · workflow runs on [${branches.join(', ')}]${defaultBranch ? ` · GitHub default ${defaultBranch}` : ''}`);
+const runsOn = update ? ((fs.existsSync(path.join(root, '.github/workflows/design-library.yml')) && (fs.readFileSync(path.join(root, '.github/workflows/design-library.yml'), 'utf8').match(/branches: \[([^\]]*)\]/) || [])[1]) || branches.join(', ')) : branches.join(', ');
+console.log(`Branches: base ${base || '(unknown)'} · workflow runs on [${runsOn}]${defaultBranch ? ` · GitHub default ${defaultBranch}` : ''}`);
 if (out.did.length) console.log(`\n${dry ? 'Would do' : 'Done'}:\n  ${out.did.join('\n  ')}`);
 if (out.kept.length) console.log(`\nKept as they are (this repo's own): ${out.kept.join(', ')}`);
 if (out.warn.length) console.log(`\nWarnings:\n  ${out.warn.join('\n  ')}`);
