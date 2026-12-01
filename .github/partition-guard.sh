@@ -49,7 +49,8 @@ roots=$(git rev-list --max-parents=0 "$ref" | sort -u | wc -l | tr -d ' ')
 allowed=$(allowed_roots "$ref" "$marker")
 [ "$roots" -le "$allowed" ] || fail "$ref has $roots root commits (allowed: $allowed). Its history was merged with an unrelated branch, which is how design-library-kit and TokenWeb would mix."
 
-if [ -n "${BASE_REF:-}" ]; then
+if [ -n "${BASE_REF:-}" ] && { has "$base" "$KIT" || has "$base" "$TW"; }; then
+  # (A base without a marker yet, such as main before its guard PR merges, is covered by the root check above.)
   bpart=$(partition_of "$base")
   [ "$bpart" = "$part" ] || fail "This pull request goes from $part into $bpart. design-library-kit and TokenWeb branches must never merge."
 fi
