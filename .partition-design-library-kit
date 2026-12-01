@@ -1,0 +1,3 @@
+design-library-kit
+# This branch is the design-library kit. It must never merge with TokenWeb branches (main or any other).
+allowed-roots: 1

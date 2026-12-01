@@ -1,0 +1,20 @@
+# Changelog
+
+## 2.0.0
+
+First release as a reusable kit, separate from any one repo.
+
+- One setup command for any repo: `npx github:wugweb-git/tokenweb#design-library-kit <repo>`. It checks the repo and its branches on GitHub, never overwrites your files, checks the pinned Action versions exist, and runs the self-test.
+- `--update` upgrades an installed kit and keeps that repo's config, docs and baseline.
+- Neutral starter config and docs. Repo-specific settings are now only examples.
+- The scan uses git's file list, so ignored folders such as `dist/` and `.next/` are skipped without config.
+- A `public/` folder no longer makes a user kit. Admin and user kits are labelled only when both kinds of folder exist.
+- Files that only wrap providers, context or routers are no longer counted as components.
+- Setup hints on the Validation page: duplicate folders, near-empty native shells, folders with no layer, and colours used in only one role, each with a config snippet to paste.
+- The pre-commit hook also installs in git worktrees.
+- `setup --auto` does the whole first setup in one command: new branch, install, scan, apply the safe setup hints, scan again, save the baseline, commit locally. It never pushes, and lists what still needs a person's decision.
+- `npm run design-library:tune` applies setup hints to the config instead of pasting them. Folder exclusions for copies and near-empty native shells are applied straight away; a folder's layer or a colour's role only with `--accept`. The config is checked first and the old one kept.
+- `npm run design-library:doctor` checks an install end to end (Node, files, branches on GitHub, config, hook, last run, open hints, newer kit) and gives the fix for each problem.
+- Weekly update check in each repo (`design-library-update.yml`): when a newer kit is released it opens a pull request, keeping the repo's config, docs and baseline.
+- Copies of the whole tree, such as `.design-sync/src/...` beside `src/...`, are now found as duplicates.
+- Partition guard: this branch and TokenWeb's branches share one repo and can never merge.

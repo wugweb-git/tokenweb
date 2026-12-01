@@ -1,0 +1,80 @@
+{
+  "$comment": "Example only: every override points at a real category id from the Token types page.",
+  "outDir": "design-library",
+  "ignoreDirs": [
+    "__snapshots__",
+    "legacy"
+  ],
+  "ignorePaths": [],
+  "breakpoints": {
+    "tablet": 768,
+    "desktop": 1024
+  },
+  "tailwindScreens": {
+    "sm": 640,
+    "md": 768,
+    "lg": 1024,
+    "xl": 1280,
+    "2xl": 1536
+  },
+  "layers": {
+    "primitives": [
+      "foundation",
+      "base"
+    ],
+    "blocks": [
+      "sections"
+    ],
+    "patterns": [
+      "features"
+    ]
+  },
+  "surfaces": {
+    "admin": [
+      "admin",
+      "dashboard",
+      "backoffice"
+    ],
+    "user": [
+      "storefront",
+      "customer",
+      "account"
+    ]
+  },
+  "overrides": {
+    "category": {
+      "--brand-*": "color.palette",
+      "--elevation-*": "elevation.shadow"
+    },
+    "tier": {
+      "--legacy-*": "primitive"
+    }
+  },
+  "tokenModules": [],
+  "maxHardcoded": 400,
+  "minCoverage": 0,
+  "docsFile": "design-library.docs.json",
+  "docsDir": "docs/design-library",
+  "guardrails": {
+    "maxModesPerCollection": 40,
+    "maxVariablesPerCollection": 5000,
+    "maxModeNameLength": 40,
+    "maxNameLength": 120,
+    "forbiddenNameChars": ".{}",
+    "forbidLeadingDollar": true,
+    "nameStyle": "kebab",
+    "modeNameStyle": "lowercase",
+    "maxAliasDepth": 3,
+    "maxGroupDepth": 6,
+    "requireDescription": [],
+    "severity": "warning"
+  },
+  "onError": "keep-last-good",
+  "autoImportTokenModules": true,
+  "exportFallbacks": true,
+  "baseline": {
+    "file": "design-library.baseline.json",
+    "failOn": "new-errors"
+  },
+  "cache": true
+}

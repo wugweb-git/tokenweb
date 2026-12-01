@@ -1,0 +1,11 @@
+# Keeps the pinned GitHub Action versions in .github/workflows/design-library.yml up to date with reviewed PRs,
+# instead of floating tags changing behaviour overnight.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']

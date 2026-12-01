@@ -1,0 +1,50 @@
+{
+  "$comment": "Starter config. Run the scan once, then paste the setup hints from the report's Validation page. See scripts/design-library/README.md.",
+  "outDir": "design-library",
+  "ignoreDirs": [],
+  "ignorePaths": [],
+  "breakpoints": {
+    "tablet": 768,
+    "desktop": 1024
+  },
+  "tailwindScreens": {
+    "sm": 640,
+    "md": 768,
+    "lg": 1024,
+    "xl": 1280,
+    "2xl": 1536
+  },
+  "layers": {},
+  "surfaces": {},
+  "overrides": {
+    "category": {},
+    "tier": {}
+  },
+  "tokenModules": [],
+  "maxHardcoded": 400,
+  "minCoverage": 0,
+  "docsFile": "design-library.docs.json",
+  "docsDir": "docs/design-library",
+  "guardrails": {
+    "maxModesPerCollection": 40,
+    "maxVariablesPerCollection": 5000,
+    "maxModeNameLength": 40,
+    "maxNameLength": 120,
+    "forbiddenNameChars": ".{}",
+    "forbidLeadingDollar": true,
+    "nameStyle": "kebab",
+    "modeNameStyle": "lowercase",
+    "maxAliasDepth": 3,
+    "maxGroupDepth": 6,
+    "requireDescription": [],
+    "severity": "warning"
+  },
+  "onError": "keep-last-good",
+  "autoImportTokenModules": true,
+  "exportFallbacks": true,
+  "baseline": {
+    "file": "design-library.baseline.json",
+    "failOn": "new-errors"
+  },
+  "cache": true
+}

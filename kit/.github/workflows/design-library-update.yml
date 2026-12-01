@@ -1,0 +1,75 @@
+# Opens a pull request when a newer design-library kit is released (tags dlk-v* in wugweb-git/tokenweb).
+# Runs weekly and on demand. Your config, docs and baseline are kept; only the kit's own files change.
+#
+# GitHub doesn't let the built-in token change files in .github/workflows/. If a release changes the kit's
+# workflow files, the pull request leaves them out and says so, unless you add a secret DESIGN_LIBRARY_UPDATE_TOKEN
+# (a fine-grained token for this repo with Contents, Pull requests and Workflows: read and write).
+# For the pull request to be opened, allow it in Settings > Actions > General >
+# "Allow GitHub Actions to create and approve pull requests"; otherwise the job summary links to a ready branch.
+name: Design library kit update
+on:
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: design-library-update
+  cancel-in-progress: false
+jobs:
+  update:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          token: ${{ secrets.DESIGN_LIBRARY_UPDATE_TOKEN || github.token }}
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 22.18.0
+      - name: Look for a newer kit
+        id: check
+        run: |
+          installed=$(cat scripts/design-library/VERSION 2>/dev/null || echo 0.0.0)
+          latest=$(git ls-remote --tags https://github.com/wugweb-git/tokenweb 'refs/tags/dlk-v*' | sed -n 's#.*refs/tags/dlk-v\([0-9.]*\)$#\1#p' | sort -V | tail -1)
+          branch="design-library/update-$latest"
+          echo "installed=$installed" >> "$GITHUB_OUTPUT"; echo "latest=$latest" >> "$GITHUB_OUTPUT"; echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          if [ -z "$latest" ]; then echo "No kit releases found." >> "$GITHUB_STEP_SUMMARY"; echo "newer=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$(printf '%s\n%s\n' "$installed" "$latest" | sort -V | tail -1)" = "$installed" ]; then
+            echo "Kit $installed is up to date." >> "$GITHUB_STEP_SUMMARY"; echo "newer=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            echo "Kit $latest is available; branch $branch already exists, so nothing new was opened." >> "$GITHUB_STEP_SUMMARY"; echo "newer=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "newer=true" >> "$GITHUB_OUTPUT"
+      - name: Update the kit
+        if: steps.check.outputs.newer == 'true'
+        run: npx --yes "github:wugweb-git/tokenweb#dlk-v${{ steps.check.outputs.latest }}" . --update --no-verify-pins
+      - name: Commit to a branch and open a pull request
+        if: steps.check.outputs.newer == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.DESIGN_LIBRARY_UPDATE_TOKEN || github.token }}
+          HAS_TOKEN: ${{ secrets.DESIGN_LIBRARY_UPDATE_TOKEN != '' }}
+          LATEST: ${{ steps.check.outputs.latest }}
+          INSTALLED: ${{ steps.check.outputs.installed }}
+          BRANCH: ${{ steps.check.outputs.branch }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          note=""
+          if [ "$HAS_TOKEN" != "true" ] && ! git diff --quiet -- .github/workflows; then
+            changed=$(git diff --name-only -- .github/workflows | tr '\n' ' ')
+            git checkout -- .github/workflows; git clean -fdq -- .github/workflows
+            note="**Not included:** $changed. GitHub's built-in token can't change workflow files. Run \`npx github:wugweb-git/tokenweb#dlk-v$LATEST . --update\` locally for those, or add the DESIGN_LIBRARY_UPDATE_TOKEN secret."
+          fi
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git add -A -- scripts/design-library .github .claude package.json .gitignore
+          git diff --cached --quiet && { echo "Nothing changed." >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+          git commit -qm "Update design-library kit to $LATEST"
+          git push -q origin "$BRANCH"
+          body=$(printf 'Updates the design-library kit from %s to %s. Your config, docs and baseline are unchanged.\n\nRelease notes: https://github.com/wugweb-git/tokenweb/releases/tag/dlk-v%s\n\n%s\n\nAfter merging, the next design-library run uses the new kit. Run `npm run design-library:tune -- --dry-run` for any new setup hints.' "$INSTALLED" "$LATEST" "$LATEST" "$note")
+          if gh pr create --base "$BASE" --head "$BRANCH" --title "Update design-library kit to $LATEST" --body "$body"; then
+            echo "Opened a pull request for kit $LATEST." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Pushed $BRANCH but could not open the pull request (Actions may not be allowed to create pull requests here). Open it: ${{ github.server_url }}/${{ github.repository }}/compare/$BASE...$BRANCH" >> "$GITHUB_STEP_SUMMARY"
+          fi

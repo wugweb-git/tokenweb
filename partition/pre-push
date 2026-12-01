@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Local pre-push hook: stops a push that would mix design-library-kit and TokenWeb before it reaches GitHub.
+# Install in a clone of the repo:  cp partition/pre-push "$(git rev-parse --git-path hooks)/pre-push" && chmod +x "$_"
+guard="$(git rev-parse --show-toplevel)/partition/guard.sh"
+[ -f "$guard" ] || guard="$(git rev-parse --show-toplevel)/.github/partition-guard.sh"
+[ -f "$guard" ] || exit 0
+z=0000000000000000000000000000000000000000
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$z" ] && continue
+  bash "$guard" "$local_sha" >/dev/null || { echo "pre-push: refusing to push $local_ref -> $remote_ref (partition guard failed, see above)."; exit 1; }
+done
+exit 0

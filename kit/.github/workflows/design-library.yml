@@ -1,0 +1,207 @@
+name: Design library
+
+# Runs only when something the scanner reads changes. If you make this check required in branch protection,
+# note that GitHub leaves a path-filtered required check "pending" on PRs that touch none of these paths;
+# either keep the check optional, or remove the `paths:` blocks.
+on:
+  push:
+    branches: [main]            # change to your default branch
+    paths:
+      - '**/*.css'
+      - '**/*.scss'
+      - '**/*.sass'
+      - '**/*.less'
+      - '**/*.pcss'
+      - '**/*.postcss'
+      - '**/*tokens*.json'
+      - '**/*tokens*.y*ml'
+      - '**/tokens/**'
+      - '**/theme*.json'
+      - '**/variables*.json'
+      - '**/tailwind.config.*'
+      - '**/*.tsx'
+      - '**/*.jsx'
+      - '**/*.vue'
+      - '**/*.svelte'
+      - '**/*.astro'
+      - '**/*.mdx'
+      - '**/*.svg'
+      - '**/res/values*/*.xml'
+      - '**/*.colorset/**'
+      - '**/manifest*.json'
+      - '**/*.webmanifest'
+      - '**/DESIGN.md'
+      - '**/STYLEGUIDE.md'
+      - 'docs/**'
+      - 'design-library.config.json'
+      - 'design-library.docs.json'
+      - 'design-library.baseline.json'
+      - 'scripts/design-library/**'
+      - '.github/workflows/design-library.yml'
+      - '!design-library/**'
+  pull_request:
+    paths:
+      - '**/*.css'
+      - '**/*.scss'
+      - '**/*.sass'
+      - '**/*.less'
+      - '**/*.pcss'
+      - '**/*.postcss'
+      - '**/*tokens*.json'
+      - '**/*tokens*.y*ml'
+      - '**/tokens/**'
+      - '**/theme*.json'
+      - '**/variables*.json'
+      - '**/tailwind.config.*'
+      - '**/*.tsx'
+      - '**/*.jsx'
+      - '**/*.vue'
+      - '**/*.svelte'
+      - '**/*.astro'
+      - '**/*.mdx'
+      - '**/*.svg'
+      - '**/res/values*/*.xml'
+      - '**/*.colorset/**'
+      - '**/manifest*.json'
+      - '**/*.webmanifest'
+      - '**/DESIGN.md'
+      - '**/STYLEGUIDE.md'
+      - 'docs/**'
+      - 'design-library.config.json'
+      - 'design-library.docs.json'
+      - 'design-library.baseline.json'
+      - 'scripts/design-library/**'
+      - '.github/workflows/design-library.yml'
+      - '!design-library/**'
+  workflow_dispatch:
+    inputs:
+      strict:
+        description: 'Fail the run on any validation error'
+        type: boolean
+        default: false
+  schedule:
+    - cron: '17 3 * * 1'        # weekly refresh, Monday 03:17 UTC
+
+concurrency:
+  group: design-library-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write               # commit the generated JSON back (default branch only)
+  pull-requests: write          # sticky PR comment with changes and validation results
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # 1. Sync: full checkout (history too, for git metadata). Committed outputs from the last good
+      #    run come with it, so the save policy can keep them if this run finds structural errors.
+      - uses: actions/checkout@v4.2.2
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 22.18.0 # pinned; 22.18+ can also import tailwind.config.ts. Bump deliberately.
+
+      # Incremental scans: parsed files are cached by content hash; the key changes when the scanner changes.
+      - uses: actions/cache@v4.2.3
+        with:
+          path: design-library/.cache
+          key: design-library-${{ runner.os }}-${{ hashFiles('scripts/design-library/*.mjs') }}-${{ github.sha }}
+          restore-keys: |
+            design-library-${{ runner.os }}-${{ hashFiles('scripts/design-library/*.mjs') }}-
+
+      # Lets the scanner import tailwind.config.* and token modules that need their dependencies.
+      # --ignore-scripts: no dependency install scripts run in CI.
+      - name: Install dependencies (best effort)
+        if: hashFiles('package-lock.json') != ''
+        run: npm ci --ignore-scripts
+        continue-on-error: true
+
+      - name: Check Node version
+        run: node -e "const [M,m]=process.versions.node.split('.').map(Number); if (M < 18) { console.error('Node 18 or later is required, found ' + process.version); process.exit(1) }"
+
+      # The scanner's own checks: classification, value types, colour maths, scales, parser, SVG sanitiser.
+      - name: Self-test
+        run: node scripts/design-library/test.mjs
+
+      # 2-7. Identify, group, map and validate; write the report, JSON and exports.
+      #   exit 0 ok · 1 errors with --strict, coverage below minCoverage, or onError=fail · 2 crash
+      - name: Build design library
+        id: build
+        run: node scripts/design-library/build-model.mjs --root . --out design-library ${{ (inputs.strict || vars.DESIGN_LIBRARY_STRICT == 'true') && '--strict' || '' }}
+
+      - name: Read run status
+        id: status
+        if: always()
+        run: |
+          s=$(node -e "try{console.log(require('./design-library/status.json').status)}catch(e){console.log('missing')}")
+          echo "status=$s" >> "$GITHUB_OUTPUT"
+          echo "Design library run status: **$s**" >> "$GITHUB_STEP_SUMMARY"
+
+      # Always upload, even when the build step failed, so the diagnostics and partial result can be read.
+      - uses: actions/upload-artifact@v4.6.2
+        if: always()
+        with:
+          name: design-library
+          path: |
+            design-library/
+            !design-library/.staging/
+            !design-library/.cache/
+          include-hidden-files: true
+          retention-days: 30
+
+      - name: Comment on PR
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/github-script@v7.0.1
+        with:
+          script: |
+            const fs = require('fs');
+            const read = (p) => { try { return fs.readFileSync(p, 'utf8'); } catch { return ''; } };
+            const status = (() => { try { return JSON.parse(read('design-library/status.json')); } catch { return { status: 'missing' }; } })();
+            const diagFile = status.status === 'kept-last-good' ? 'design-library/partial/diagnostics.json' : 'design-library/diagnostics.json';
+            let diag = { summary: {}, diagnostics: [] }; try { diag = JSON.parse(read(diagFile)); } catch {}
+            const errors = (diag.diagnostics || []).filter((d) => d.severity === 'error');
+            const fresh = (diag.diagnostics || []).filter((d) => d.new && d.severity !== 'info');
+            const lines = [...fresh, ...errors.filter((d) => !d.new)].slice(0, 15).map((d) => `- ${d.new ? '🆕 ' : ''}\`${d.code}\` ${d.message}${d.file ? ` (${d.file}${d.line ? ':' + d.line : ''})` : ''}`);
+            const head = { ok: '✅ Scan complete.', partial: '⚠️ Scan complete with structural errors; some data may be missing.', 'kept-last-good': '⚠️ Structural errors found. The last good output was kept; the new result is in `partial/` in the artifact.', crashed: '❌ The scan crashed. Nothing was replaced.' }[status.status] || `Status: ${status.status}`;
+            const s = diag.summary || {};
+            const marker = '<!-- design-library-report -->';
+            const body = [marker, head, '', `Validation: **${s.error ?? 0}** errors (${s.structural ?? 0} structural) · **${s.warning ?? 0}** warnings · new since baseline: **${s.new?.error ?? 0}** errors, **${s.new?.warning ?? 0}** warnings · fixed: **${s.fixed ?? 0}**`, ...(lines.length ? ['', ...lines] : []), '', read('design-library/CHANGES.md'), '', '_Full report: download the **design-library** artifact from this run and open index.html._'].join('\n');
+            const { owner, repo } = context.repo; const issue_number = context.issue.number;
+            const { data } = await github.rest.issues.listComments({ owner, repo, issue_number });
+            const mine = data.find((c) => c.body && c.body.startsWith(marker));
+            if (mine) await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body });
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body });
+
+      # Commit only clean results to the default branch, so a broken run never replaces good data in git.
+      - name: Commit outputs
+        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.status.outputs.status == 'ok'
+        run: |
+          git config user.name  "design-library[bot]"
+          git config user.email "design-library[bot]@users.noreply.github.com"
+          git add design-library/design-library.json design-library/tokens.dtcg.json design-library/tokens.studio.json design-library/component-tokens.json design-library/exports design-library/CHANGES.md design-library/diagnostics.json
+          git diff --cached --quiet || { git commit -m "chore(design-library): update outputs [skip ci]"; git push; }
+
+      # Optional: publish the report with GitHub Pages
+      # (repo variable DESIGN_LIBRARY_PAGES=true, and Settings > Pages > Source = GitHub Actions)
+      - uses: actions/upload-pages-artifact@v3.0.1
+        if: vars.DESIGN_LIBRARY_PAGES == 'true' && github.event_name != 'pull_request'
+        with:
+          path: design-library
+
+  pages:
+    needs: build
+    if: vars.DESIGN_LIBRARY_PAGES == 'true' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4.0.5

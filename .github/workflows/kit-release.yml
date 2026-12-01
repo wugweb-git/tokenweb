@@ -1,0 +1,35 @@
+# Push a tag dlk-vX.Y.Z on the design-library-kit branch to publish a GitHub Release with the kit zip.
+name: Kit release
+on:
+  push:
+    tags: ['dlk-v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 22.18.0
+      - name: Tag is on the kit branch and matches VERSION
+        run: |
+          v="${GITHUB_REF_NAME#dlk-v}"
+          test "$v" = "$(cat VERSION)" || { echo "::error::Tag $GITHUB_REF_NAME does not match VERSION $(cat VERSION)"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/design-library-kit || { echo "::error::Tag is not on the design-library-kit branch"; exit 1; }
+          bash partition/guard.sh HEAD
+      - run: node kit/scripts/design-library/test.mjs
+      - name: Package
+        run: |
+          v=$(cat VERSION); d="design-library-kit-$v"
+          mkdir "$d" && cp -r setup.mjs VERSION package.json README.md CHANGELOG.md kit examples "$d"/
+          zip -qr "$d.zip" "$d"
+          awk -v v="$v" '$0 ~ "^## "v {f=1; next} /^## / {f=0} f' CHANGELOG.md > notes.md
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "design-library-kit-$(cat VERSION).zip" --title "Design-library kit $(cat VERSION)" --notes-file notes.md --target "$GITHUB_SHA"

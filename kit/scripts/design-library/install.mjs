@@ -1,0 +1,73 @@
+#!/usr/bin/env node
+/**
+ * One-time setup in your repo. Changes nothing it does not list, never overwrites, and --dry-run shows the plan only.
+ *
+ *   node scripts/design-library/install.mjs            add npm scripts and .gitignore lines
+ *   node scripts/design-library/install.mjs --hook     also add a pre-commit hook
+ *   node scripts/design-library/install.mjs --dry-run  show what would change
+ *
+ * npm scripts:  design-library · design-library:strict · design-library:test · design-library:baseline · design-library:restore · design-library:tune · design-library:doctor
+ * Hook: when scanner files are staged, runs the self-test; when design files are staged, runs a quick strict scan
+ *       (new errors only). Uses Husky if .husky/ exists, otherwise .git/hooks/pre-commit. Skip once with --no-verify.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { execSync } from 'node:child_process';
+
+const argv = process.argv.slice(2);
+const dry = argv.includes('--dry-run');
+const root = path.resolve(argv.find((a, i) => argv[i - 1] === '--root') || '.');
+const S = 'scripts/design-library';
+const changes = [], skipped = [];
+const write = (file, content, what) => { changes.push(what); if (!dry) fs.writeFileSync(file, content); };
+
+// 1. npm scripts
+const pkgFile = path.join(root, 'package.json');
+const SCRIPTS = {
+  'design-library': `node ${S}/build-model.mjs`,
+  'design-library:strict': `node ${S}/build-model.mjs --strict`,
+  'design-library:test': `node ${S}/test.mjs`,
+  'design-library:baseline': `node ${S}/build-model.mjs --update-baseline`,
+  'design-library:restore': `node ${S}/build-model.mjs --restore`,
+  'design-library:tune': `node ${S}/tune.mjs`,
+  'design-library:doctor': `node ${S}/doctor.mjs`,
+};
+if (fs.existsSync(pkgFile)) {
+  const raw = fs.readFileSync(pkgFile, 'utf8'); let pkg;
+  try { pkg = JSON.parse(raw); } catch (e) { console.error(`package.json is not valid JSON (${e.message}). Nothing was changed.`); process.exit(1); }
+  pkg.scripts ??= {}; let added = 0;
+  for (const [k, v] of Object.entries(SCRIPTS)) { if (pkg.scripts[k] == null) { pkg.scripts[k] = v; added++; } else if (pkg.scripts[k] !== v) skipped.push(`npm script "${k}" already exists and was left as it is`); }
+  const indent = (raw.match(/^\{\n([ \t]+)/) || [, '  '])[1];
+  if (added) write(pkgFile, JSON.stringify(pkg, null, indent) + (raw.endsWith('\n') ? '\n' : ''), `package.json: added ${added} npm script${added > 1 ? 's' : ''}`);
+} else skipped.push('no package.json, so no npm scripts were added; run the node commands directly');
+
+// 2. .gitignore
+const gi = path.join(root, '.gitignore');
+const LINES = ['design-library/index.html', 'design-library/partial/', 'design-library/.staging/', 'design-library/.last-good/', 'design-library/.cache/', 'design-library/status.json'];
+const have = fs.existsSync(gi) ? fs.readFileSync(gi, 'utf8') : '';
+const missing = LINES.filter((l) => !have.split(/\r?\n/).includes(l));
+if (missing.length) write(gi, have + (have && !have.endsWith('\n') ? '\n' : '') + '\n# design-library (generated)\n' + missing.join('\n') + '\n', `.gitignore: added ${missing.length} line${missing.length > 1 ? 's' : ''}`);
+
+// 3. pre-commit hook
+if (argv.includes('--hook')) {
+  const body = `# design-library: self-test when the scanner changes, quick strict scan when design files change
+files=$(git diff --cached --name-only --diff-filter=ACMR)
+if echo "$files" | grep -q '^${S}/'; then node ${S}/test.mjs || exit 1; fi
+if echo "$files" | grep -Eq '\\.(css|scss|less|pcss)$|tokens?.*\\.(json|ya?ml)$|tailwind\\.config|\\.(tsx|jsx|vue|svelte|astro)$|\\.svg$|design-library\\.(config|docs|baseline)\\.json$'; then
+  node ${S}/build-model.mjs --strict --quiet || { echo "design-library: new problems found. See design-library/diagnostics.json, or commit with --no-verify to skip."; exit 1; }
+fi
+`;
+  const husky = path.join(root, '.husky');
+  // Ask git where hooks live: works in normal clones, worktrees (where .git is a file) and with core.hooksPath.
+  let hooksDir = null;
+  try { const p = execSync('git rev-parse --git-path hooks', { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); hooksDir = path.resolve(root, p); } catch { /* not a git repo */ }
+  const target = fs.existsSync(husky) ? path.join(husky, 'pre-commit') : hooksDir ? path.join(hooksDir, 'pre-commit') : null;
+  if (!target) skipped.push('not a git repository (and no .husky/ folder), so no hook was added');
+  else if (fs.existsSync(target) && fs.readFileSync(target, 'utf8').includes('design-library')) skipped.push(`${path.relative(root, target)} already runs design-library`);
+  else if (fs.existsSync(target)) { changes.push(`${path.relative(root, target)}: appended the design-library check`); if (!dry) fs.appendFileSync(target, '\n' + body); }
+  else { if (!dry) fs.mkdirSync(path.dirname(target), { recursive: true }); write(target, '#!/bin/sh\n' + body, `${path.relative(root, target)}: created`); if (!dry) fs.chmodSync(target, 0o755); }
+}
+
+console.log(`${dry ? 'Would change' : 'Changed'}:${changes.length ? '\n  ' + changes.join('\n  ') : ' nothing'}`);
+if (skipped.length) console.log(`Left alone:\n  ${skipped.join('\n  ')}`);
+if (!dry && changes.length) console.log('Next: npm run design-library   (then npm run design-library:baseline once, and commit design-library.baseline.json)');

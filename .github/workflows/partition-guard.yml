@@ -1,0 +1,22 @@
+# Same file on both partitions (design-library-kit and TokenWeb). Make "partition-guard" a required check
+# with the rulesets in .github/rulesets/ so nothing that mixes the two can land.
+name: Partition guard
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  partition-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Check partition
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          if [ -f partition/guard.sh ]; then bash partition/guard.sh HEAD; else bash .github/partition-guard.sh HEAD; fi

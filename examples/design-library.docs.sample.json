@@ -1,0 +1,24 @@
+{
+  "intro": "Welcome to the design library. Tokens and components on these pages are read from the code on every push; the text comes from this file.",
+  "collections": {
+    "color": "Use **role** groups (text, background, border, action, status) in components. The palette is for building roles only.",
+    "spacing.padding": "Inside a component, from its edge to its content."
+  },
+  "tokens": {
+    "--color-primary": "Main action colour. One primary action per view.",
+    "--space-*": "Base spacing scale. Multiples of 4px.",
+    "--radius-*": "Corner radius scale."
+  },
+  "components": {
+    "Button": {
+      "status": "stable",
+      "description": "Starts an action. Use a link instead when the user goes somewhere.",
+      "do": ["Use one primary button per view", "Write the label as a verb"],
+      "dont": ["Use danger for actions that can be undone", "Put two buttons with the same label side by side"],
+      "a11y": "Native `<button>`. Visible focus ring through `focus-visible`. Minimum target 44 × 44 px."
+    }
+  },
+  "pages": [
+    { "id": "principles", "title": "Principles", "group": "Library", "order": 1, "markdown": "## Principles\n\n- Tokens before values\n- Roles before palette\n- One primary action per view" }
+  ]
+}

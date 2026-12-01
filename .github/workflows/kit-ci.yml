@@ -1,0 +1,37 @@
+# CI for the kit itself. The kit's own design-library.yml sits under kit/, so it never runs on this branch.
+name: Kit CI
+on:
+  push:
+    branches: [design-library-kit]
+  pull_request:
+    branches: [design-library-kit]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 22.18.0
+      - name: Scanner self-test
+        run: node kit/scripts/design-library/test.mjs
+      - name: VERSION files agree
+        run: test "$(cat VERSION)" = "$(cat kit/scripts/design-library/VERSION)" && test "$(cat VERSION)" = "$(node -p 'require("./package.json").version')"
+      - name: Install into a sample repo and scan it
+        run: |
+          T=$(mktemp -d); git init -q -b main "$T/app"; cd "$T/app"
+          git config user.email ci@example.com; git config user.name ci
+          echo '{"name":"app"}' > package.json; mkdir -p src
+          printf ':root{--color-blue-600:#2563eb;--space-4:16px}\n.btn{background:var(--color-blue-600);padding:var(--space-4)}\n' > src/app.css
+          git add -A; git commit -qm init
+          mkdir -p .design-sync/src && for n in Button Card Modal; do printf 'export function %s(){return <div className="btn"/>}\n' $n | tee src/$n.tsx > .design-sync/src/$n.tsx; done
+          git add -A; git commit -qm components
+          node "$GITHUB_WORKSPACE/setup.mjs" . --auto --no-verify-pins
+          test -s design-library/design-library.json && test -s design-library/index.html
+          test "$(git branch --show-current)" = design-library/setup
+          test -z "$(git ls-files design-library/)"            # generated output not committed
+          node -e 'process.exit(require("./design-library.config.json").ignoreDirs.includes(".design-sync")?0:1)'
+          node scripts/design-library/doctor.mjs --offline
