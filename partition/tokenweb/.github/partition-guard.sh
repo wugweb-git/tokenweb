@@ -30,6 +30,19 @@ allowed_roots() {
   echo "${n:-1}"
 }
 
+# Pull requests: every root commit of the head must also be a root of the base. Unrelated histories
+# (design-library-kit into TokenWeb, or the reverse) always fail this, marker or not.
+if [ -n "${BASE_REF:-}" ]; then
+  base="origin/$BASE_REF"
+  git rev-parse --verify -q "$base" >/dev/null || git fetch --no-tags -q origin "$BASE_REF:refs/remotes/origin/$BASE_REF"
+  extra=$(comm -23 <(git rev-list --max-parents=0 "$ref" | sort -u) <(git rev-list --max-parents=0 "$base" | sort -u))
+  [ -z "$extra" ] || fail "This pull request brings in history that $BASE_REF does not share (root $(echo "$extra" | head -1 | cut -c1-12)). design-library-kit and TokenWeb branches must never merge."
+  if ! has "$ref" "$KIT" && ! has "$ref" "$TW"; then
+    echo "Partition guard passed: $ref has no marker yet but shares $BASE_REF's history. Merge $BASE_REF into it to pick up the marker."
+    exit 0
+  fi
+fi
+
 part=$(partition_of "$ref")
 marker=$([ "$part" = design-library-kit ] && echo "$KIT" || echo "$TW")
 roots=$(git rev-list --max-parents=0 "$ref" | sort -u | wc -l | tr -d ' ')
@@ -37,8 +50,6 @@ allowed=$(allowed_roots "$ref" "$marker")
 [ "$roots" -le "$allowed" ] || fail "$ref has $roots root commits (allowed: $allowed). Its history was merged with an unrelated branch, which is how design-library-kit and TokenWeb would mix."
 
 if [ -n "${BASE_REF:-}" ]; then
-  base="origin/$BASE_REF"
-  git rev-parse --verify -q "$base" >/dev/null || git fetch --no-tags -q origin "$BASE_REF:refs/remotes/origin/$BASE_REF"
   bpart=$(partition_of "$base")
   [ "$bpart" = "$part" ] || fail "This pull request goes from $part into $bpart. design-library-kit and TokenWeb branches must never merge."
 fi
