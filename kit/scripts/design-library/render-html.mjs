@@ -9,6 +9,21 @@
 import { esc, toCssColor } from './util.mjs';
 import { mdToHtml, slug } from './docs.mjs';
 
+// Data map: which sources this repo's library was built from.
+function dataMapPage(m) {
+  const S = m.meta.sources || [], found = S.filter((x) => x.files), none = S.filter((x) => !x.files);
+  const n = (v) => (v ? String(v) : '<span class="dim">0</span>');
+  return [
+    { type: 'note', text: `Everything in this library is read from the code on each run; nothing is typed in by hand. ${m.meta.filesScanned} files were scanned (${m.meta.fileSource === 'git' ? "git's file list, so ignored folders are skipped" : 'folder walk'}). Tokens are counted where they are defined, components where they live.` },
+    { type: 'stats', items: [[found.length, 'Sources found'], [found.reduce((a, x) => a + x.files, 0), 'Files read'], [found.reduce((a, x) => a + x.tokens, 0), 'Tokens'], [found.reduce((a, x) => a + x.components, 0), 'Components']] },
+    { type: 'h', text: 'Sources found', count: found.length, id: 'found' },
+    found.length ? { type: 'table', id: 'data-map', caption: 'Sources read in this repo', columns: ['Source', 'Files', 'Tokens', 'Components', 'Examples'],
+      rows: found.map((x) => ({ id: 'src-' + x.id, cells: [`<b>${esc(x.title)}</b>`, String(x.files), n(x.tokens), n(x.components), x.sample.map((f) => `<code>${esc(f)}</code>`).join('<br>') + (x.files > x.sample.length ? `<div class="dim">and ${x.files - x.sample.length} more</div>` : '')] })) } : { type: 'note', text: 'No sources were found.' },
+    { type: 'h', text: 'Not found in this repo', count: none.length, id: 'not-found' },
+    { type: 'html', html: none.length ? `<p class="dim">${none.map((x) => esc(x.title)).join(' · ')}</p>` : '<p class="dim">Every kind of source the scanner reads is present.</p>' },
+  ];
+}
+
 export const EXTRA_PAGES = [
   // { id: 'my-page', group: 'Docs', title: 'My page', blocks: (m) => [{ type: 'md', text: '# Hello' }] },
 ];
@@ -603,8 +618,8 @@ export function renderHTML(m) {
   section('Analysis', [['colour', 'Colour science', T.filter((t) => t.color).length], ['scales', 'Scales', Object.keys(m.scales || {}).length], ['value-types', 'Value types', (m.valueTypes || []).length], ['duplicates', 'Duplicates', m.issues.duplicates.length], ['kits', 'UI kits', Object.keys(m.kits.surfaces).length], ['responsive', 'Responsive & PWA', null], ['mapping', 'Mapping', null]].map(([a, b, n]) => item(a, b, n, ICON.page)).join(''));
 
   // Quality
-  add('validation', 'Validation', 'Quality', validationPage(m, X)); add('issues', 'Issues', 'Quality', issuesPage(m, X)); add('token-types', 'Token types', 'Quality', taxonomyPage(m));
-  section('Quality', item('validation', 'Validation', (m.diagnostics?.summary?.error ?? 0) + (m.diagnostics?.summary?.warning ?? 0), ICON.check) + item('issues', 'Issues', m.issues.hardcoded.length + m.issues.unused.length, ICON.check) + item('token-types', 'Token types', null, ICON.page));
+  add('data-map', 'Data map', 'Quality', dataMapPage(m)); add('validation', 'Validation', 'Quality', validationPage(m, X)); add('issues', 'Issues', 'Quality', issuesPage(m, X)); add('token-types', 'Token types', 'Quality', taxonomyPage(m));
+  section('Quality', item('data-map', 'Data map', (m.meta.sources || []).filter((x) => x.files).length, ICON.page) + item('validation', 'Validation', (m.diagnostics?.summary?.error ?? 0) + (m.diagnostics?.summary?.warning ?? 0), ICON.check) + item('issues', 'Issues', m.issues.hardcoded.length + m.issues.unused.length, ICON.check) + item('token-types', 'Token types', null, ICON.page));
 
   // Docs
   const groups = [...new Set(m.docs.pages.filter((p) => p.group !== 'Library').map((p) => p.group))];

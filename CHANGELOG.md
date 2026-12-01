@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.0
+
+- Data map: a new report page (Quality → Data map) lists every source the scan read in this repo, with how many files, tokens and components came from each, and which kinds of source aren't present. The same list is in `design-library.json` under `meta.sources`.
+- GitHub Pages: `setup --pages` publishes the library at `https://<owner>.github.io/<repo>/`. It turns Pages on with your `gh` sign-in, or prints the two commands. Only the default branch publishes, and only the report, data and exports go up, not the cache or backups. Before this change, Pages was attempted from any branch, so runs on other branches failed.
+
 ## 2.0.0
 
 First release as a reusable kit, separate from any one repo.

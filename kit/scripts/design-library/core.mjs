@@ -1188,8 +1188,41 @@ issues.crossSurfaceDuplicates = kits.crossSurfaceDuplicates;
 let git = {};
 try { const sh = (c) => execSync(c, { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); git = { sha: process.env.GITHUB_SHA || sh('git rev-parse HEAD'), branch: process.env.GITHUB_REF_NAME || sh('git rev-parse --abbrev-ref HEAD'), repo: process.env.GITHUB_REPOSITORY || sh('git config --get remote.origin.url').replace(/\/\/[^@/]*@/, '//') }; } catch { git = { sha: process.env.GITHUB_SHA, branch: process.env.GITHUB_REF_NAME, repo: process.env.GITHUB_REPOSITORY }; }
 
+/* ---- data map: every source the scan read in this repo, with how many tokens and components came from it ---- */
+const sources = safe('data map', () => {
+  const docsDir = (cfg.docsDir || 'docs/design-library') + '/';
+  const js = (f) => ['.js', '.ts', '.tsx', '.jsx', '.mjs', '.cjs'].includes(f.ext) && !isTest(f);
+  const SOURCES = [
+    ['css', 'CSS, SCSS, Less, PostCSS', (f) => CSS_EXT.has(f.ext)],
+    ['tailwind-v4', 'Tailwind v4 (@theme, @utility, @variant)', (f) => CSS_EXT.has(f.ext) && /@(theme|utility|variant)\b/.test(txt(f) || '')],
+    ['tailwind-config', 'Tailwind config', (f) => f === twConfigFile],
+    ['sfc', 'Vue, Svelte, Astro, HTML', (f) => SFC_EXT.has(f.ext)],
+    ['json-tokens', 'Token JSON (DTCG, Tokens Studio, Figma variables, Style Dictionary)', (f) => f.ext === '.json' && tokenFiles.has(f.rel)],
+    ['yaml', 'YAML tokens', (f) => /\.(ya?ml)$/.test(f.ext) && tokenFiles.has(f.rel)],
+    ['android', 'Android resources', (f) => f.ext === '.xml' && /(^|\/)res\/values[\w-]*\/(colors?|dimens?|integers?)\.xml$/.test(f.rel)],
+    ['ios', 'iOS colour sets', (f) => /\.colorset\/Contents\.json$/.test(f.rel)],
+    ['js-tokens', 'JS token modules', (f) => js(f) && tokenFiles.has(f.rel)],
+    ['components', 'Components (React, Vue, Svelte, Astro)', (f) => compFiles.has(f.rel)],
+    ['stories', 'Storybook stories', (f) => isStory(f)],
+    ['mdx', 'MDX docs', (f) => f.ext === '.mdx' && !isStory(f)],
+    ['guide', 'Design guide markdown', (f) => (f.ext === '.md' || f.ext === '.mdx') && isDesignGuide(f.rel) && !f.rel.startsWith(docsDir)],
+    ['svg', 'SVG files', (f) => f.ext === '.svg'],
+    ['motion', 'Animation code (GSAP, Motion, Framer)', (f) => js(f) && /gsap|framer-motion|from ['"]motion|ScrollTrigger|useSpring/.test(txt(f) || '')],
+    ['package', 'package.json (stack)', (f) => f.base === 'package.json'],
+    ['docs', 'Library docs', (f) => f.rel.startsWith(docsDir) || f.base === 'design-library.docs.json'],
+  ];
+  const tokFile = new Map(); for (const t of tokens.values()) for (const v of t.values || []) if (v.file) tokFile.set(v.file, (tokFile.get(v.file) || 0) + 1);
+  const tokenFiles = new Set(tokFile.keys());
+  const compFile = new Map(); for (const c of comps) compFile.set(c.file, (compFile.get(c.file) || 0) + 1);
+  const compFiles = new Set(compFile.keys());
+  return SOURCES.map(([id, title, test]) => {
+    const fs_ = files.filter((f) => { if (f.rel.startsWith('scripts/design-library/')) return false; try { return test(f); } catch { return false; } }).map((f) => f.rel);
+    return { id, title, files: fs_.length, sample: fs_.slice(0, 6), tokens: fs_.reduce((a, r) => a + (tokFile.get(r) || 0), 0), components: fs_.reduce((a, r) => a + (compFile.get(r) || 0), 0) };
+  });
+}, []);
+
 const model = {
-  meta: { generator: `design-library@${VERSION}`, root: path.basename(ROOT), filesScanned: files.length, warnings },
+  meta: { generator: `design-library@${VERSION}`, root: path.basename(ROOT), filesScanned: files.length, warnings, sources },
   summary: {
     tokens: tokens.size, byTier: Object.fromEntries(['primitive', 'semantic', 'component'].map((k) => [k, tokenList.filter((t) => t.tier === k).length])),
     byCategory: Object.fromEntries(Object.entries(byCategory).map(([k, v]) => [k, v.length])),

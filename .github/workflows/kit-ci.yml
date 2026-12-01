@@ -35,3 +35,5 @@ jobs:
           test -z "$(git ls-files design-library/)"            # generated output not committed
           node -e 'process.exit(require("./design-library.config.json").ignoreDirs.includes(".design-sync")?0:1)'
           node scripts/design-library/doctor.mjs --offline
+          grep -q 'Data map' design-library/index.html
+          node -e 'const s=require("./design-library/design-library.json").meta.sources;process.exit(s.find(x=>x.id==="components").files>=3&&!s.find(x=>x.id==="motion").files?0:1)'

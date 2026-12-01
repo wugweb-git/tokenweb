@@ -19,6 +19,8 @@ Setup copies the kit's files without overwriting yours. It reads your default br
 3. Commit the kit files and push, by pull request or a direct merge, whichever your repo uses. Don't commit the `design-library/` outputs from local runs; the workflow commits them after clean runs on the default branch.
 4. When the repo is clean enough, turn on strict mode (repo variable `DESIGN_LIBRARY_STRICT=true`).
 
+To publish the library at `https://<owner>.github.io/<repo>/`, run setup with `--pages`, or once by hand: `gh api -X POST repos/<owner>/<repo>/pages -f build_type=workflow` and `gh variable set DESIGN_LIBRARY_PAGES --body true`. Only the default branch publishes.
+
 A weekly workflow (`design-library-update.yml`) opens a pull request when a newer kit is released; see the kit's README for the one Actions setting it needs.
 
 Run `npm run design-library:doctor` whenever something seems off: it checks Node, the kit files, the workflow's branches on GitHub, the config, the hook, the last run and open hints, and prints the fix for each problem.
