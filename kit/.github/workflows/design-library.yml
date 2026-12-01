@@ -185,16 +185,25 @@ jobs:
           git add design-library/design-library.json design-library/tokens.dtcg.json design-library/tokens.studio.json design-library/component-tokens.json design-library/exports design-library/CHANGES.md design-library/diagnostics.json
           git diff --cached --quiet || { git commit -m "chore(design-library): update outputs [skip ci]"; git push; }
 
-      # Optional: publish the report with GitHub Pages
-      # (repo variable DESIGN_LIBRARY_PAGES=true, and Settings > Pages > Source = GitHub Actions)
+      # Optional: publish the library at https://<owner>.github.io/<repo>/ with GitHub Pages.
+      # Turn on once: repo variable DESIGN_LIBRARY_PAGES=true, and Settings > Pages > Source = GitHub Actions.
+      # Only the default branch publishes; only the report, data and exports go up (no cache or backups).
+      - name: Stage the site
+        if: vars.DESIGN_LIBRARY_PAGES == 'true' && github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        run: |
+          rm -rf _site && mkdir _site && touch _site/.nojekyll
+          cd design-library
+          cp -r index.html *.json *.md exports ../_site/ 2>/dev/null || true
+          rm -f ../_site/status.json.tmp
+          test -s ../_site/index.html
       - uses: actions/upload-pages-artifact@v3.0.1
-        if: vars.DESIGN_LIBRARY_PAGES == 'true' && github.event_name != 'pull_request'
+        if: vars.DESIGN_LIBRARY_PAGES == 'true' && github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         with:
-          path: design-library
+          path: _site
 
   pages:
     needs: build
-    if: vars.DESIGN_LIBRARY_PAGES == 'true' && github.event_name != 'pull_request'
+    if: vars.DESIGN_LIBRARY_PAGES == 'true' && github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     permissions:
       pages: write

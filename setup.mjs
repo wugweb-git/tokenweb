@@ -14,6 +14,8 @@
  *   --dry-run              show the plan, change nothing
  *   --force                on a fresh install, overwrite files that differ (they are listed first)
  *   --no-verify-pins       skip checking that the pinned GitHub Action versions exist
+ *   --pages                publish the library at https://<owner>.github.io/<repo>/ (turns on GitHub Pages with
+ *                          your gh sign-in; prints the commands if gh isn't available)
  *   --auto                 do the whole first setup: new branch, install, scan, apply the safe setup hints,
  *                          scan again, save the baseline, commit locally. Never pushes. Needs no uncommitted
  *                          changes to tracked files.
@@ -154,6 +156,22 @@ if (auto) {
   else out.did.push(`committed "${msg}" on ${setupBranch} (generated design-library/ output not included)`);
 }
 
+// ---------- --pages: GitHub Pages from Actions, plus the switch the workflow reads ----------
+let pagesUrl = null;
+if (flag('pages') && !dry) {
+  const slugP = (remote || '').replace(/\.git$/, '').match(/github\.com[:/](.+\/.+)$/)?.[1];
+  const cmds = slugP ? [`gh api -X POST repos/${slugP}/pages -f build_type=workflow   # or -X PUT if Pages is already on`, `gh variable set DESIGN_LIBRARY_PAGES --body true -R ${slugP}`] : [];
+  const gh = (a) => { try { return execSync(`gh ${a}`, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim(); } catch (e) { return null; } };
+  if (!slugP) out.warn.push('--pages: no GitHub remote, so Pages could not be set up.');
+  else if (gh('auth status') === null) { out.warn.push('--pages: gh is not installed or not signed in. Run these once:'); out.warn.push(...cmds.map((c) => '  ' + c)); }
+  else {
+    const on = gh(`api repos/${slugP}/pages -X PUT -f build_type=workflow`) !== null || gh(`api repos/${slugP}/pages -X POST -f build_type=workflow`) !== null;
+    const v = gh(`variable set DESIGN_LIBRARY_PAGES --body true -R ${slugP}`) !== null;
+    if (on && v) { const [o, r] = slugP.split('/'); pagesUrl = `https://${o.toLowerCase()}.github.io/${r}/`; out.did.push(`GitHub Pages on (source: GitHub Actions); the next run on ${defaultBranch || 'the default branch'} publishes ${pagesUrl}`); }
+    else { out.warn.push('--pages: gh could not change the Pages settings (needs admin on the repo). Run these once:'); out.warn.push(...cmds.map((c) => '  ' + c)); }
+  }
+}
+
 // ---------- report ----------
 const slug = (remote || '').replace(/\.git$/, '').match(/github\.com[:/](.+\/.+)$/)?.[1];
 console.log(`design-library-kit ${VERSION} ${update ? 'update' : 'install'}${dry ? ' (dry run: nothing changed)' : ''} in ${root}`);
@@ -166,6 +184,7 @@ if (auto) {
   out.next = [`git push -u origin ${setupBranch}`, `then open a pull request into ${base || 'your default branch'}, or merge it directly`];
   if (waiting.length) out.next.push(`Decide these (npm run design-library:tune -- --accept <code>, or edit design-library.config.json):\n    ${waiting.map((h) => `${h.code}: ${h.message}`).join('\n    ')}`);
   out.next.push('npm run design-library:doctor   # health check at any time');
+  if (pagesUrl) out.next.push(`After the next run on the default branch, the library is at ${pagesUrl}`);
   if (slug) out.next.push(`After pushing, the run appears at https://github.com/${slug}/actions/workflows/design-library.yml`);
   console.log(`\nNext:\n  ${out.next.join('\n  ')}`);
 } else if (!dry) {
