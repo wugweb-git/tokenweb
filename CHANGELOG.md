@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.0
+
+- Hosting check (`npm run design-library:hosts`, and `setup --hosts`): finds where the repo deploys and keeps the kit's own commits from starting app builds. Vercel gets an `ignoreCommand` in `vercel.json` and Netlify a `build.ignore` in `netlify.toml`, each added only when the repo has none of its own. Cloudflare Workers gets build watch path exclusions by API (`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`), or dashboard steps without them. Cloudflare Pages and GitHub Actions need nothing. Setup runs the check on every install and update, and the doctor reports it.
+- The workflow's output commit now starts with `[skip ci]`; Cloudflare Pages only skips a build when the flag comes first.
+
 ## 2.1.0
 
 - Data map: a new report page (Quality → Data map) lists every source the scan read in this repo, with how many files, tokens and components came from each, and which kinds of source aren't present. The same list is in `design-library.json` under `meta.sources`.

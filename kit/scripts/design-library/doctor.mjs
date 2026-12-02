@@ -105,6 +105,13 @@ else {
 }
 if (!fs.existsSync(path.join(ROOT, 'design-library.baseline.json'))) warn('no baseline, so every existing problem counts as new.', 'npm run design-library:baseline (once the config is right)'); else ok('baseline present');
 
+// Hosting skip rules (offline-safe: file checks only; Cloudflare needs the API token in the environment)
+try {
+  const { spawnSync } = await import('node:child_process');
+  const h = spawnSync(process.execPath, [path.join(ROOT, 'scripts/design-library/hosts.mjs'), '--json', '--root', ROOT], { encoding: 'utf8', env: offline ? { ...process.env, CLOUDFLARE_API_TOKEN: '' } : process.env, timeout: 30000 });
+  for (const r of JSON.parse(h.stdout.trim().split('\n').pop() || '[]')) (r.state === 'ok' || r.state === 'done' || r.state === 'skip' ? ok : warn)(`${r.host}: ${r.msg}`, r.state === 'ok' || r.state === 'done' || r.state === 'skip' ? undefined : 'npm run design-library:hosts -- --apply');
+} catch { warn('could not check hosting skip rules.'); }
+
 // Report
 const mark = { ok: 'ok  ', warn: 'warn', fail: 'FAIL' };
 console.log(`design-library doctor: ${ROOT}`);
