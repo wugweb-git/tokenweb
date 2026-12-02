@@ -13,6 +13,8 @@ npx github:wugweb-git/tokenweb#design-library-kit . --dry-run  # see the plan fi
 npx github:wugweb-git/tokenweb#design-library-kit . --auto     # the whole first setup, committed locally
 ```
 
+Add `--hosts` so the kit's own commits never start app builds or deploys: it sets the skip rule for Vercel, Netlify or Cloudflare Workers (Workers by API with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, otherwise it prints the dashboard steps). Without the flag, setup still reports what each host needs.
+
 Add `--pages` to publish the library at `https://<owner>.github.io/<repo>/` (the report, its data and exports, rebuilt on every push to the default branch).
 
 With `--auto` it also creates a `design-library/setup` branch, scans, applies the safe setup hints, saves the baseline and commits the kit files. It never pushes; it prints the push command and the few decisions left for you (which layer a folder is, what role a colour has).
