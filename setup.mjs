@@ -49,7 +49,8 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const KIT = path.join(HERE, 'kit');
 const VERSION = fs.readFileSync(path.join(HERE, 'VERSION'), 'utf8').trim();
-const argv = process.argv.slice(2);
+const PINNED = process.argv.includes('--pinned') || !!process.env.DESIGN_LIBRARY_KIT_PINNED; // a pinned repo never moves to another release
+const argv = process.argv.slice(2).filter((a) => a !== '--pinned');
 const opt = (k) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : null; };
 const flag = (k) => argv.includes('--' + k);
 const target = argv.find((a, i) => !a.startsWith('--') && !['--base', '--branches', '--mode', '--preset'].includes(argv[i - 1]));
@@ -60,6 +61,23 @@ const PKG_LATEST = 'https://github.com/wugweb-git/tokenweb/releases/latest/downl
 
 // ---------- the kit's tools, run in the current repo: design-library-kit scan|test|tune|doctor [args] ----------
 const TOOLS = { scan: 'build-model.mjs', test: 'test.mjs', tune: 'tune.mjs', doctor: 'doctor.mjs', hosts: 'hosts.mjs' };
+
+// npx caches a package by its URL, so the fixed "latest" URL can keep serving an old copy. Check the newest release
+// and, if this copy is older, run that release from its own URL (new to npx, so it is downloaded fresh). The tools stay
+// within this major version (the repo's workflow follows dlk/v<major>); pinned repos and offline runs are left alone.
+if (!PINNED) {
+  let tags = '';
+  try { tags = execSync('git ls-remote --tags https://github.com/wugweb-git/tokenweb "refs/tags/dlk-v*"', { stdio: ['ignore', 'pipe', 'ignore'], timeout: 15000 }).toString(); } catch { /* offline: use this copy */ }
+  const cmpV = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
+  const sameMajor = !!TOOLS[argv[0]];
+  const newest = tags.split('\n').map((l) => (l.match(/refs\/tags\/dlk-v(\d+\.\d+\.\d+)$/) || [])[1]).filter((v) => v && (!sameMajor || v.split('.')[0] === MAJOR)).sort(cmpV).pop();
+  if (newest && cmpV(newest, VERSION) > 0) {
+    const url = `https://github.com/wugweb-git/tokenweb/releases/download/dlk-v${newest}/design-library-kit-${newest}.tgz`;
+    console.error(`design-library-kit: this copy is ${VERSION} (npx had it cached); running ${newest}, the latest release, instead.`);
+    const r = spawnSync('npx', ['-y', url, ...argv], { stdio: 'inherit', env: { ...process.env, DESIGN_LIBRARY_KIT_PINNED: '1' }, shell: process.platform === 'win32' });
+    process.exit(r.status ?? 1);
+  }
+}
 if (TOOLS[argv[0]]) {
   const r = spawnSync(process.execPath, [path.join(KIT, 'scripts', 'design-library', TOOLS[argv[0]]), ...argv.slice(1)], { cwd: process.cwd(), stdio: 'inherit' });
   process.exit(r.status ?? 1);
