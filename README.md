@@ -13,6 +13,10 @@ npx -y https://github.com/wugweb-git/tokenweb/releases/latest/download/design-li
 
 That one command, with `gh` signed in: makes a `design-library/setup` branch, adds the kit, scans, applies the safe setup hints, saves the baseline, commits, pushes, opens the pull request, waits for the first Design library run and prints its result. What's left for a person is listed in the pull request (which layer a folder is, what role a colour has).
 
+Add `--hosts` so the kit's own commits never start app builds or deploys: it sets the skip rule for Vercel, Netlify or Cloudflare Workers (Workers by API with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, otherwise it prints the dashboard steps). Without the flag, setup still reports what each host needs.
+
+`--pages` publishes the library at `https://<owner>.github.io/<repo>/` (the report, its data and exports, rebuilt on every push to the default branch).
+
 The package URL is always the latest release; it installs a tested, released kit, not the branch head. Shorter variants:
 
 ```bash
@@ -39,7 +43,7 @@ Setup starts the repo's config from presets, so the same decision isn't made twi
 
 ### Options
 
-`--ship`, `--auto`, `--dry-run`, `--mode action|copy`, `--pin`, `--preset a,b`, `--no-presets`, `--pages` (publish the library at `https://<owner>.github.io/<repo>/`), `--base <branch>` (where the setup branch starts), `--branches main,dev` (which branches the workflow runs on), `--hook` (pre-commit hook), `--force` (overwrite files that differ), `--no-verify-pins`.
+`--ship`, `--auto`, `--dry-run`, `--mode action|copy`, `--pin`, `--preset a,b`, `--no-presets`, `--hosts` (skip rules so the kit's commits never start app builds), `--pages` (publish the library at `https://<owner>.github.io/<repo>/`), `--base <branch>` (where the setup branch starts), `--branches main,dev` (which branches the workflow runs on), `--hook` (pre-commit hook), `--force` (overwrite files that differ), `--no-verify-pins`.
 
 `npm run design-library:doctor` checks the install at any time and gives the fix for each problem. Don't commit the `design-library/` output folder yourself; the workflow commits it after each clean run on the default branch.
 

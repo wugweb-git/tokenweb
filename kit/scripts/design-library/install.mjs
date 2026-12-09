@@ -37,6 +37,7 @@ const SCRIPTS = ACTION ? {
   'design-library:restore': run('scan', '--restore'),
   'design-library:tune': run('tune'),
   'design-library:doctor': run('doctor'),
+  'design-library:hosts': run('hosts'),
 } : {
   'design-library': `node ${S}/build-model.mjs`,
   'design-library:strict': `node ${S}/build-model.mjs --strict`,
@@ -45,6 +46,7 @@ const SCRIPTS = ACTION ? {
   'design-library:restore': `node ${S}/build-model.mjs --restore`,
   'design-library:tune': `node ${S}/tune.mjs`,
   'design-library:doctor': `node ${S}/doctor.mjs`,
+  'design-library:hosts': `node ${S}/hosts.mjs`,
 };
 if (fs.existsSync(pkgFile)) {
   const raw = fs.readFileSync(pkgFile, 'utf8'); let pkg;

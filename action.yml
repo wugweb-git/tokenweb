@@ -132,7 +132,7 @@ runs:
         git config user.name  "design-library[bot]"
         git config user.email "design-library[bot]@users.noreply.github.com"
         git add design-library/design-library.json design-library/tokens.dtcg.json design-library/tokens.studio.json design-library/component-tokens.json design-library/exports design-library/CHANGES.md design-library/diagnostics.json
-        git diff --cached --quiet || { git commit -m "chore(design-library): update outputs [skip ci]"; git push; }
+        git diff --cached --quiet || { git commit -m "[skip ci] chore(design-library): update outputs"   # flag first: Cloudflare Pages only skips then; git push; }
 
     # Only the default branch publishes; only the report, data and exports go up (no cache or backups).
     - name: Stage the site

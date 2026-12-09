@@ -14,7 +14,7 @@
  *   copy (--mode copy; existing copied installs stay copy): the scanner is copied into scripts/design-library/.
  *
  * The kit's tools, run from the package in the current repo (what the npm scripts call in action mode):
- *   design-library-kit scan [--strict | --update-baseline | --restore] · test · tune [...] · doctor [--offline]
+ *   design-library-kit scan [--strict | --update-baseline | --restore] · test · tune [...] · doctor [--offline] · hosts [--apply]
  *
  * Options
  *   --mode action|copy     how the kit runs (see above). On --update, switching a copied install to action
@@ -33,6 +33,8 @@
  *   --dry-run              show the plan, change nothing
  *   --force                on a fresh install, overwrite files that differ (they are listed first)
  *   --no-verify-pins       skip checking that the pinned GitHub Action versions exist
+ *   --hosts                keep the kit's own commits from starting app builds: sets each host's skip rule
+ *                          (vercel.json, netlify.toml; Cloudflare Workers by API with CLOUDFLARE_API_TOKEN)
  *   --pages                publish the library at https://<owner>.github.io/<repo>/ (turns on GitHub Pages with
  *                          your gh sign-in; prints the commands if gh isn't available)
  *   --auto                 do the whole first setup: new branch, install, scan, apply the safe setup hints,
@@ -57,7 +59,7 @@ const MAJOR = VERSION.split('.')[0];
 const PKG_LATEST = 'https://github.com/wugweb-git/tokenweb/releases/latest/download/design-library-kit.tgz';
 
 // ---------- the kit's tools, run in the current repo: design-library-kit scan|test|tune|doctor [args] ----------
-const TOOLS = { scan: 'build-model.mjs', test: 'test.mjs', tune: 'tune.mjs', doctor: 'doctor.mjs' };
+const TOOLS = { scan: 'build-model.mjs', test: 'test.mjs', tune: 'tune.mjs', doctor: 'doctor.mjs', hosts: 'hosts.mjs' };
 if (TOOLS[argv[0]]) {
   const r = spawnSync(process.execPath, [path.join(KIT, 'scripts', 'design-library', TOOLS[argv[0]]), ...argv.slice(1)], { cwd: process.cwd(), stdio: 'inherit' });
   process.exit(r.status ?? 1);
@@ -240,6 +242,15 @@ if (!flag('no-verify-pins')) {
 const SD = ACTION ? path.join(KIT, 'scripts', 'design-library') : 'scripts/design-library'; // where the scanner runs from
 if (!dry) { const t = spawnSync(process.execPath, [ACTION ? path.join(SD, 'test.mjs') : path.join(root, SD, 'test.mjs')], { encoding: 'utf8' }); const last = t.stdout.trim().split('\n').pop(); if (t.status !== 0) die(`self-test failed: ${last}`); out.did.push(`self-test: ${last}`); }
 
+// ---------- hosting: which hosts would build on the kit's commits, and their skip rules ----------
+let hostTodo = [];
+if (!dry) {
+  const h = spawnSync(process.execPath, [ACTION ? path.join(SD, 'hosts.mjs') : path.join(root, SD, 'hosts.mjs'), '--json', ...(flag('hosts') ? ['--apply'] : [])], { cwd: root, encoding: 'utf8', env: process.env });
+  let hr = []; try { hr = JSON.parse(h.stdout.trim().split('\n').pop()); } catch {}
+  for (const r of hr) { if (r.state === 'done') out.did.push(`${r.host}: ${r.msg}`); else if (r.state === 'todo' || r.state === 'manual' || r.state === 'error') { out.warn.push(`${r.host}: ${r.msg}`); hostTodo.push(r); } }
+  if (hostTodo.length && !flag('hosts')) out.warn.push('Run setup with --hosts (or npm run design-library:hosts -- --apply) so the kit\'s commits don\'t start app builds.');
+}
+
 // ---------- --auto: scan, tune, baseline, commit ----------
 let waiting = [];
 const msg = update ? `Update design-library kit to ${VERSION}` : `Add design-library kit ${VERSION}`;
@@ -254,7 +265,7 @@ if (auto) {
   if (info.applied) { out.did.push(`applied ${info.applied} safe setup hint${info.applied > 1 ? 's' : ''} to design-library.config.json`); scan(); out.did.push('scanned again with the tuned config'); }
   if (!update) { const b = node([path.join(SD, 'build-model.mjs'), '--update-baseline']); if (b.status === 0) out.did.push('saved design-library.baseline.json'); else out.warn.push('could not save the baseline; run npm run design-library:baseline'); }
   const LINT = ['.prettierignore', '.eslintignore', '.stylelintignore', '.biomeignore', 'eslint.config.js', 'eslint.config.mjs', 'eslint.config.cjs', 'eslint.config.ts']; // install.mjs may add the kit's paths to these
-  const files = [...new Set([...plan.map(([f]) => f), 'package.json', '.gitignore', 'design-library.config.json', 'design-library.baseline.json', ...LINT])].filter((f) => fs.existsSync(path.join(root, f)));
+  const files = [...new Set([...plan.map(([f]) => f), 'package.json', '.gitignore', 'design-library.config.json', 'design-library.baseline.json', ...LINT, 'vercel.json', 'netlify.toml'])].filter((f) => fs.existsSync(path.join(root, f)));
   const removed = out.did.filter((l) => l.startsWith('removed ')).map((l) => l.split(' ')[1]);
   const ignoredSkill = git('check-ignore -q .claude/skills/design-library/SKILL.md') !== null;
   const q = (f) => `"${f}"`;
