@@ -1,0 +1,7 @@
+{
+  "$comment": "Wugweb defaults for every Wugweb repo. Use with --preset wugweb. Add a setting here once and every new install gets it; a repo still overrides anything in its own design-library.config.json.",
+  "ignoreDirs": [
+    ".design-sync",
+    ".ds-sync"
+  ]
+}

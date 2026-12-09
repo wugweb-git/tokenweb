@@ -9,6 +9,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
 import { validateConfig, validateDocs, parseJsonSafe, diagnostics } from './validate.mjs';
 import { GROUP_BY_CAT } from './taxonomy.mjs';
@@ -23,7 +24,13 @@ const warn = (m, fix) => rows.push(['warn', m, fix]);
 const fail = (m, fix) => rows.push(['fail', m, fix]);
 const git = (a) => { try { return execSync(`git ${a}`, { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'], timeout: 20000 }).toString().trim(); } catch { return null; } };
 const read = (f) => { try { return fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch { return null; } };
-const UPDATE = 'npx github:wugweb-git/tokenweb#design-library-kit . --update';
+const PKG = 'https://github.com/wugweb-git/tokenweb/releases/latest/download/design-library-kit.tgz';
+const UPDATE = `npx -y ${PKG} . --update`;
+// Action mode: the workflow calls the kit as an action and no scanner files live in the repo.
+const WF = read('.github/workflows/design-library.yml') || '';
+const actionRef = (WF.match(/uses:\s*wugweb-git\/tokenweb@(\S+)/) || [])[1] || null;
+const ACTION = !!actionRef;
+const SETUP_FIX = ACTION ? `npx -y ${PKG} . --update --mode action` : 'node scripts/design-library/install.mjs';
 
 // Node
 const major = +process.versions.node.split('.')[0], [mj, mn] = process.versions.node.split('.').map(Number);
@@ -32,10 +39,18 @@ else if (fs.existsSync(path.join(ROOT, 'tailwind.config.ts')) && (mj < 22 || (mj
 else ok(`Node ${process.version}`);
 
 // Files
-const version = (read('scripts/design-library/VERSION') || '').trim();
-const need = ['scripts/design-library/build-model.mjs', 'scripts/design-library/core.mjs', '.github/workflows/design-library.yml'];
-const missing = need.filter((f) => !fs.existsSync(path.join(ROOT, f)));
-if (missing.length) fail(`kit files missing: ${missing.join(', ')}`, UPDATE); else ok(`kit ${version || '(no VERSION file)'} installed`);
+let version = (read('scripts/design-library/VERSION') || '').trim();
+if (ACTION) {
+  const floating = actionRef.match(/^dlk\/v(\d+)$/), pinned = actionRef.match(/^dlk-v([\d.]+)$/);
+  if (floating) ok(`kit runs as an action (wugweb-git/tokenweb@${actionRef}); every ${floating[1]}.x release reaches this repo automatically`);
+  else if (pinned) { version = pinned[1]; ok(`kit runs as an action, pinned to ${version}`); }
+  else warn(`kit runs as an action from "${actionRef}", which is not a release.`, 'use @dlk/v3 (follows releases) or @dlk-v<version> (pinned) in .github/workflows/design-library.yml');
+  if (fs.existsSync(path.join(ROOT, 'scripts/design-library/build-model.mjs'))) warn('scripts/design-library/ is still here, but the workflow runs the kit as an action, so these files are unused.', 'git rm -r scripts/design-library');
+} else {
+  const need = ['scripts/design-library/build-model.mjs', 'scripts/design-library/core.mjs', '.github/workflows/design-library.yml'];
+  const missing = need.filter((f) => !fs.existsSync(path.join(ROOT, f)));
+  if (missing.length) fail(`kit files missing: ${missing.join(', ')}`, UPDATE); else ok(`kit ${version || '(no VERSION file)'} installed (copied into the repo)`);
+}
 
 // Newer kit
 if (!offline && version) {
@@ -52,7 +67,7 @@ if (!offline && version) {
 // Git and the workflow's branches
 if (git('rev-parse --is-inside-work-tree') !== 'true') fail('not a git repository, so the workflow will never run.', 'git init, or run from the repo root');
 else {
-  const wf = read('.github/workflows/design-library.yml') || '';
+  const wf = WF;
   const branches = ((wf.match(/branches: \[([^\]]*)\]/) || [])[1] || '').split(',').map((s) => s.trim()).filter(Boolean);
   if (!offline && git('remote get-url origin')) {
     const remote = (git('ls-remote --heads origin') || '').split('\n').map((l) => l.split('refs/heads/')[1]).filter(Boolean);
@@ -63,7 +78,7 @@ else {
   } else ok(`workflow runs on ${branches.join(', ') || '(no branch filter)'}`);
   const hooks = git('rev-parse --git-path hooks');
   const hook = hooks && read(path.relative(ROOT, path.resolve(ROOT, hooks, 'pre-commit')));
-  if (hook && hook.includes('design-library')) ok('pre-commit hook installed'); else warn('no pre-commit hook (optional).', 'node scripts/design-library/install.mjs --hook');
+  if (hook && hook.includes('design-library')) ok('pre-commit hook installed'); else warn('no pre-commit hook (optional).', ACTION ? `${SETUP_FIX} --hook` : 'node scripts/design-library/install.mjs --hook');
   if (git('check-ignore -q .claude/skills/design-library/SKILL.md') !== null && !git('ls-files .claude/skills/design-library/SKILL.md')) warn('.claude/ is gitignored, so the skill file is not committed.', 'git add -f .claude/skills/design-library/SKILL.md');
   const staged = (git('diff --cached --name-only') || '').split('\n').filter((f) => /^design-library\/(?!.*baseline)/.test(f));
   if (staged.length) warn(`${staged.length} generated file${staged.length > 1 ? 's are' : ' is'} staged (design-library/). CI commits those itself.`, 'git restore --staged design-library/');
@@ -82,9 +97,9 @@ for (const [file, check] of [['design-library.config.json', (j, f) => validateCo
 
 // npm scripts and .gitignore
 const pkg = (() => { try { return JSON.parse(read('package.json')); } catch { return null; } })();
-if (pkg) { const lack = ['design-library', 'design-library:tune', 'design-library:doctor'].filter((k) => !pkg.scripts?.[k]); if (lack.length) warn(`npm scripts missing: ${lack.join(', ')}`, 'node scripts/design-library/install.mjs'); else ok('npm scripts present'); }
+if (pkg) { const lack = ['design-library', 'design-library:tune', 'design-library:doctor'].filter((k) => !pkg.scripts?.[k]); if (lack.length) warn(`npm scripts missing: ${lack.join(', ')}`, SETUP_FIX); else ok('npm scripts present'); }
 const gi = read('.gitignore') || '';
-if (!gi.includes('design-library/.cache/')) warn('.gitignore lacks the design-library lines.', 'node scripts/design-library/install.mjs'); else ok('.gitignore lines present');
+if (!gi.includes('design-library/.cache/')) warn('.gitignore lacks the design-library lines.', SETUP_FIX); else ok('.gitignore lines present');
 
 // Last run
 const cfg = (() => { try { return JSON.parse(read('design-library.config.json')); } catch { return {}; } })();
@@ -108,7 +123,7 @@ if (!fs.existsSync(path.join(ROOT, 'design-library.baseline.json'))) warn('no ba
 // Hosting skip rules (offline-safe: file checks only; Cloudflare needs the API token in the environment)
 try {
   const { spawnSync } = await import('node:child_process');
-  const h = spawnSync(process.execPath, [path.join(ROOT, 'scripts/design-library/hosts.mjs'), '--json', '--root', ROOT], { encoding: 'utf8', env: offline ? { ...process.env, CLOUDFLARE_API_TOKEN: '' } : process.env, timeout: 30000 });
+  const h = spawnSync(process.execPath, [fileURLToPath(new URL('./hosts.mjs', import.meta.url)), '--json', '--root', ROOT], { encoding: 'utf8', env: offline ? { ...process.env, CLOUDFLARE_API_TOKEN: '' } : process.env, timeout: 30000 });
   for (const r of JSON.parse(h.stdout.trim().split('\n').pop() || '[]')) (r.state === 'ok' || r.state === 'done' || r.state === 'skip' ? ok : warn)(`${r.host}: ${r.msg}`, r.state === 'ok' || r.state === 'done' || r.state === 'skip' ? undefined : 'npm run design-library:hosts -- --apply');
 } catch { warn('could not check hosting skip rules.'); }
 

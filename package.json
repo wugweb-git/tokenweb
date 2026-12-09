@@ -1,11 +1,11 @@
 {
   "name": "design-library-kit",
-  "version": "2.2.0",
+  "version": "3.0.0",
   "private": true,
-  "description": "Drop-in GitHub Actions kit that scans a repo's code and builds its design library (tokens, components, report, exports). Lives on the design-library-kit branch of wugweb-git/tokenweb; it is not part of TokenWeb.",
+  "description": "GitHub Action and installer that scans a repo's code and builds its design library (tokens, components, report, exports). Lives on the design-library-kit branch of wugweb-git/tokenweb; it is not part of TokenWeb.",
   "type": "module",
   "bin": { "design-library-kit": "setup.mjs" },
-  "files": ["setup.mjs", "VERSION", "kit/", "examples/"],
+  "files": ["setup.mjs", "VERSION", "action.yml", "kit/", "presets/", "templates/", "examples/"],
   "engines": { "node": ">=18" },
   "scripts": {
     "test": "node kit/scripts/design-library/test.mjs",

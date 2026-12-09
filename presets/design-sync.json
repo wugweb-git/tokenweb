@@ -1,0 +1,4 @@
+{
+  "$comment": "Design-sync copies: .design-sync/ and .ds-sync/ hold copies of the components, so scanning them counts everything twice. Applied when either folder exists.",
+  "ignoreDirs": [".design-sync", ".ds-sync"]
+}

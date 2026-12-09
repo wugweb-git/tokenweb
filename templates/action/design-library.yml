@@ -1,0 +1,123 @@
+name: Design library
+
+# Action mode: the scanner runs from the design-library kit itself (wugweb-git/tokenweb), so no kit files live in
+# this repo. "@dlk/v3" follows every 3.x release automatically; pin "@dlk-v3.x.y" instead to update by hand.
+# This repo keeps only its own choices: design-library.config.json, design-library.docs.json, design-library.baseline.json.
+#
+# Runs only when something the scanner reads changes. If you make this check required in branch protection,
+# note that GitHub leaves a path-filtered required check "pending" on PRs that touch none of these paths;
+# either keep the check optional, or remove the `paths:` blocks.
+
+on:
+  push:
+    branches: [main]            # change to your default branch
+    paths:
+      - '**/*.css'
+      - '**/*.scss'
+      - '**/*.sass'
+      - '**/*.less'
+      - '**/*.pcss'
+      - '**/*.postcss'
+      - '**/*tokens*.json'
+      - '**/*tokens*.y*ml'
+      - '**/tokens/**'
+      - '**/theme*.json'
+      - '**/variables*.json'
+      - '**/tailwind.config.*'
+      - '**/*.tsx'
+      - '**/*.jsx'
+      - '**/*.vue'
+      - '**/*.svelte'
+      - '**/*.astro'
+      - '**/*.mdx'
+      - '**/*.svg'
+      - '**/res/values*/*.xml'
+      - '**/*.colorset/**'
+      - '**/manifest*.json'
+      - '**/*.webmanifest'
+      - '**/DESIGN.md'
+      - '**/STYLEGUIDE.md'
+      - 'docs/**'
+      - 'design-library.config.json'
+      - 'design-library.docs.json'
+      - 'design-library.baseline.json'
+      - '.github/workflows/design-library.yml'
+      - '!design-library/**'
+  pull_request:
+    paths:
+      - '**/*.css'
+      - '**/*.scss'
+      - '**/*.sass'
+      - '**/*.less'
+      - '**/*.pcss'
+      - '**/*.postcss'
+      - '**/*tokens*.json'
+      - '**/*tokens*.y*ml'
+      - '**/tokens/**'
+      - '**/theme*.json'
+      - '**/variables*.json'
+      - '**/tailwind.config.*'
+      - '**/*.tsx'
+      - '**/*.jsx'
+      - '**/*.vue'
+      - '**/*.svelte'
+      - '**/*.astro'
+      - '**/*.mdx'
+      - '**/*.svg'
+      - '**/res/values*/*.xml'
+      - '**/*.colorset/**'
+      - '**/manifest*.json'
+      - '**/*.webmanifest'
+      - '**/DESIGN.md'
+      - '**/STYLEGUIDE.md'
+      - 'docs/**'
+      - 'design-library.config.json'
+      - 'design-library.docs.json'
+      - 'design-library.baseline.json'
+      - '.github/workflows/design-library.yml'
+      - '!design-library/**'
+  workflow_dispatch:
+    inputs:
+      strict:
+        description: 'Fail the run on any validation error'
+        type: boolean
+        default: false
+  schedule:
+    - cron: '17 3 * * 1'        # weekly refresh, Monday 03:17 UTC
+
+concurrency:
+  group: design-library-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write               # commit the generated JSON back (default branch only)
+  pull-requests: write          # sticky PR comment with changes and validation results
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          fetch-depth: 0
+      - uses: wugweb-git/tokenweb@__KIT_REF__
+        with:
+          strict: ${{ (inputs.strict || vars.DESIGN_LIBRARY_STRICT == 'true') && 'true' || 'false' }}
+          pages: ${{ vars.DESIGN_LIBRARY_PAGES == 'true' && 'true' || 'false' }}
+
+  # Optional: publish the library at https://<owner>.github.io/<repo>/ with GitHub Pages.
+  # Turn on once: repo variable DESIGN_LIBRARY_PAGES=true, and Settings > Pages > Source = GitHub Actions.
+  pages:
+    needs: build
+    if: vars.DESIGN_LIBRARY_PAGES == 'true' && github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4.0.5

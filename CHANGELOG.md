@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.0.0
+
+Faster, hands-off setup. No AI involved: every step is a fixed rule.
+
+- **Action mode (new default).** The kit is now also a GitHub Action (`action.yml`). A new repo's workflow calls `uses: wugweb-git/tokenweb@dlk/v3` instead of copying the scanner in, so a repo gets 5 files (workflow, Dependabot, skill, config, docs) instead of 26, and every 3.x release reaches it on the next run with no pull request. `--pin` pins one release instead. Locally, the npm scripts run the released kit with `npx`. Copy mode is still there (`--mode copy`) and existing copied installs stay copied unless switched with `--update --mode action`.
+- **`--ship`.** One command does the whole setup and hand-off: `--auto`, then push, open the pull request, wait for the first Design library run and print its result. Uses your `gh` sign-in. In copy mode it also allows Actions to open the weekly update pull requests. Plain `--auto` still never pushes.
+- **Presets.** `capacitor` (excludes `android/`, `ios/`) and `design-sync` (excludes `.design-sync/`, `.ds-sync/`) apply by themselves when detected. `--preset wugweb` adds Wugweb's shared defaults; `--preset` also takes a file, a URL or another repo's config.
+- **Install from the release.** The install command is now the latest release's package, `https://github.com/wugweb-git/tokenweb/releases/latest/download/design-library-kit.tgz`, so repos get a tested release, not the branch head. `doctor` recognises action mode and gives action-mode fixes.
+- The kit's tools run from the package: `design-library-kit scan | test | tune | doctor`.
+- Kit CI runs the action itself on the sample project, and installs in both modes.
+
 ## 2.2.0
 
 - Hosting check (`npm run design-library:hosts`, and `setup --hosts`): finds where the repo deploys and keeps the kit's own commits from starting app builds. Vercel gets an `ignoreCommand` in `vercel.json` and Netlify a `build.ignore` in `netlify.toml`, each added only when the repo has none of its own. Cloudflare Workers gets build watch path exclusions by API (`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`), or dashboard steps without them. Cloudflare Pages and GitHub Actions need nothing. Setup runs the check on every install and update, and the doctor reports it.

@@ -1,0 +1,4 @@
+{
+  "$comment": "Capacitor apps: android/ and ios/ are generated native shells with platform defaults, not brand values. Applied when @capacitor/core is a dependency or a capacitor.config.* file exists, and only for the folders that exist.",
+  "ignoreDirs": ["android", "ios"]
+}
