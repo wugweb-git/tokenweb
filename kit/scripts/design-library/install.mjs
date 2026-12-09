@@ -31,6 +31,7 @@ const SCRIPTS = {
   'design-library:restore': `node ${S}/build-model.mjs --restore`,
   'design-library:tune': `node ${S}/tune.mjs`,
   'design-library:doctor': `node ${S}/doctor.mjs`,
+  'design-library:hosts': `node ${S}/hosts.mjs`,
 };
 if (fs.existsSync(pkgFile)) {
   const raw = fs.readFileSync(pkgFile, 'utf8'); let pkg;

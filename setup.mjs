@@ -14,6 +14,8 @@
  *   --dry-run              show the plan, change nothing
  *   --force                on a fresh install, overwrite files that differ (they are listed first)
  *   --no-verify-pins       skip checking that the pinned GitHub Action versions exist
+ *   --hosts                keep the kit's own commits from starting app builds: sets each host's skip rule
+ *                          (vercel.json, netlify.toml; Cloudflare Workers by API with CLOUDFLARE_API_TOKEN)
  *   --pages                publish the library at https://<owner>.github.io/<repo>/ (turns on GitHub Pages with
  *                          your gh sign-in; prints the commands if gh isn't available)
  *   --auto                 do the whole first setup: new branch, install, scan, apply the safe setup hints,
@@ -132,6 +134,15 @@ if (!flag('no-verify-pins')) {
 // ---------- self-test ----------
 if (!dry) { const t = spawnSync(process.execPath, [path.join(root, 'scripts/design-library/test.mjs')], { encoding: 'utf8' }); const last = t.stdout.trim().split('\n').pop(); if (t.status !== 0) die(`self-test failed: ${last}`); out.did.push(`self-test: ${last}`); }
 
+// ---------- hosting: which hosts would build on the kit's commits, and their skip rules ----------
+let hostTodo = [];
+if (!dry) {
+  const h = spawnSync(process.execPath, [path.join(root, 'scripts/design-library/hosts.mjs'), '--json', ...(flag('hosts') ? ['--apply'] : [])], { cwd: root, encoding: 'utf8', env: process.env });
+  let hr = []; try { hr = JSON.parse(h.stdout.trim().split('\n').pop()); } catch {}
+  for (const r of hr) { if (r.state === 'done') out.did.push(`${r.host}: ${r.msg}`); else if (r.state === 'todo' || r.state === 'manual' || r.state === 'error') { out.warn.push(`${r.host}: ${r.msg}`); hostTodo.push(r); } }
+  if (hostTodo.length && !flag('hosts')) out.warn.push('Run setup with --hosts (or npm run design-library:hosts -- --apply) so the kit\'s commits don\'t start app builds.');
+}
+
 // ---------- --auto: scan, tune, baseline, commit ----------
 let waiting = [];
 if (auto) {
@@ -143,7 +154,7 @@ if (auto) {
   waiting = info.waiting;
   if (info.applied) { out.did.push(`applied ${info.applied} safe setup hint${info.applied > 1 ? 's' : ''} to design-library.config.json`); scan(); out.did.push('scanned again with the tuned config'); }
   if (!update) { const b = node(['scripts/design-library/build-model.mjs', '--update-baseline']); if (b.status === 0) out.did.push('saved design-library.baseline.json'); else out.warn.push('could not save the baseline; run npm run design-library:baseline'); }
-  const files = [...new Set([...plan.map(([f]) => f), 'package.json', '.gitignore', 'design-library.config.json', 'design-library.baseline.json'])].filter((f) => fs.existsSync(path.join(root, f)));
+  const files = [...new Set([...plan.map(([f]) => f), 'package.json', '.gitignore', 'design-library.config.json', 'design-library.baseline.json', 'vercel.json', 'netlify.toml', 'eslint.config.js', 'eslint.config.mjs', 'eslint.config.cjs', 'eslint.config.ts', '.prettierignore', '.eslintignore', '.stylelintignore', '.biomeignore'])].filter((f) => fs.existsSync(path.join(root, f)));
   const removed = out.did.filter((l) => l.startsWith('removed ')).map((l) => l.split(' ')[1]);
   const ignoredSkill = git('check-ignore -q .claude/skills/design-library/SKILL.md') !== null;
   const q = (f) => `"${f}"`;
