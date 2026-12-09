@@ -36,6 +36,24 @@ jobs:
           mkdir -p pack && npm pack --pack-destination pack --silent >/dev/null
           test -f "pack/design-library-kit-$v.tgz" || { echo "::error::npm pack did not produce design-library-kit-$v.tgz"; exit 1; }
           cp "pack/design-library-kit-$v.tgz" "pack/design-library-kit.tgz"   # stable name: releases/latest/download/design-library-kit.tgz
+      - name: Clean-room install from the packed tarball (both modes)
+        # What a new repo gets: install from the exact file being released, scan, and check the result.
+        run: |
+          v=$(cat VERSION); tgz="$PWD/pack/design-library-kit-$v.tgz"
+          for mode in action copy; do
+            T=$(mktemp -d); git init -q -b main "$T/app"; cd "$T/app"
+            git config user.email ci@example.com; git config user.name ci
+            echo '{"name":"app"}' > package.json; mkdir -p src
+            printf ':root{--color-blue-600:#2563eb;--space-4:16px}\n.btn{background:var(--color-blue-600);padding:var(--space-4)}\n' > src/app.css
+            printf 'export function Button(){return <button className="btn"/>}\n' > src/Button.tsx
+            git add -A; git commit -qm init
+            npx -y "file:$tgz" . --auto --mode "$mode" --no-verify-pins | tee install.log
+            grep -q '^  ok    first local scan: ok' install.log
+            test -s design-library/design-library.json && test -s design-library/index.html
+            node -e 'process.exit(require("./design-library/design-library.json").meta.generator==="design-library@'"$v"'"?0:1)'
+            if [ "$mode" = action ]; then grep -q "uses: wugweb-git/tokenweb@dlk/v${v%%.*}" .github/workflows/design-library.yml; test ! -e scripts/design-library; npx -y "file:$tgz" doctor --offline; else node scripts/design-library/doctor.mjs --offline; fi
+            cd "$GITHUB_WORKSPACE"
+          done
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}

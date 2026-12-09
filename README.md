@@ -84,6 +84,8 @@ Both are rebuilt from this branch whenever `kit/` or `examples/` change, so they
 | `.github/workflows/` | This branch's own CI, release, partition guard and the template previews |
 | `.github/build-previews.sh` | Builds the two previews from the kit's current code |
 | `.github/rulesets/` | Branch and tag rules to import on GitHub |
+| `.github/kit-status.sh` | Prints the kit's live state from GitHub |
+| `AGENTS.md` | Rules and checks for agents working on this branch |
 
 ## Releases
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.1.0
+
+- Setup ends with a **Readiness** list: one line per thing the first run needs (self-test, pinned actions, the workflow's branches on GitHub, first scan, baseline, commit, decisions left, Pages, and with `--ship` the first run), each `ok`, `TODO` with its fix, or `--` when it couldn't be checked.
+- `--pages` preflight: if the repo's `github-pages` environment limits which branches may deploy, setup adds the default branch (or says what to change), so the first publish doesn't fail.
+- Each release installs the packed tarball into a clean repo, in action and copy mode, and checks the scan, the report label and doctor before anything is published.
+- `AGENTS.md` for agents working on the kit, and `.github/kit-status.sh`, which prints the kit's live state from GitHub.
+
 ## 3.0.0
 
 Faster, hands-off setup. No AI involved: every step is a fixed rule.
