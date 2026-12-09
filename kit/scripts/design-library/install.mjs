@@ -23,7 +23,8 @@ const S = 'scripts/design-library';
 const val = (k) => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : null; };
 const ACTION = val('mode') === 'action';
 const PKG = val('pkg') || 'https://github.com/wugweb-git/tokenweb/releases/latest/download/design-library-kit.tgz';
-const run = (sub, extra = '') => `npx -y ${PKG} ${sub}${extra ? ' ' + extra : ''}`;
+const pinnedPkg = /\/releases\/download\/dlk-v/.test(PKG); // a pinned repo's scripts say so, so the kit never moves them to a newer release
+const run = (sub, extra = '') => `npx -y ${PKG} ${sub}${extra ? ' ' + extra : ''}${pinnedPkg ? ' --pinned' : ''}`;
 const changes = [], skipped = [];
 const write = (file, content, what) => { changes.push(what); if (!dry) fs.writeFileSync(file, content); };
 
