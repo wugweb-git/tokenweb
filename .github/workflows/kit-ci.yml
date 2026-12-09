@@ -37,4 +37,11 @@ jobs:
           node scripts/design-library/doctor.mjs --offline
           grep -q 'Data map' design-library/index.html
           echo '{}' > vercel.json && node scripts/design-library/hosts.mjs --apply && grep -q ignoreCommand vercel.json && node scripts/design-library/hosts.mjs | grep -q 'already skips'
+          node -e 'const g=require("./design-library/design-library.json").meta.generator;process.exit(g==="design-library@"+require("fs").readFileSync("scripts/design-library/VERSION","utf8").trim()?0:1)'   # report label matches the kit
           node -e 'const s=require("./design-library/design-library.json").meta.sources;process.exit(s.find(x=>x.id==="components").files>=3&&!s.find(x=>x.id==="motion").files?0:1)'
+      - name: Build the Pages previews (empty and sample)
+        run: |
+          .github/build-previews.sh "$RUNNER_TEMP/site"
+          grep -q 'Design library · empty-template' "$RUNNER_TEMP/site/index.html"
+          grep -q 'Design library · sample' "$RUNNER_TEMP/site/sample/index.html"
+          node -e 'const s=require(process.argv[1]).summary;process.exit(s.tokens>0&&s.components>0?0:1)' "$RUNNER_TEMP/site/sample/design-library.json"

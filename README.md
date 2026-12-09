@@ -35,15 +35,23 @@ Each repo also gets a weekly check (`.github/workflows/design-library-update.yml
 
 The update replaces the scanner, workflows, Dependabot file and skill. It keeps the repo's `design-library.config.json`, `design-library.docs.json`, baseline and the workflow's branch list.
 
+## Previews
+
+- Empty template (the kit on an empty repo): https://wugweb-git.github.io/tokenweb/
+- Sample template (the kit on a small made-up app, with the example config and docs): https://wugweb-git.github.io/tokenweb/sample/
+
+Both are rebuilt from this branch whenever `kit/` or `examples/` change, so they always show the current template. Build them locally with `.github/build-previews.sh`.
+
 ## What is in this branch
 
 | Path | What it is |
 |---|---|
 | `setup.mjs` | Installer and updater |
 | `kit/` | Exactly what lands in a target repo |
-| `examples/` | Sample config (overrides), sample docs, contributing guide |
+| `examples/` | Sample config (overrides), sample docs, contributing guide, and `sample-project/`, the made-up app the sample preview is built from |
 | `partition/` | Guard script, pre-push hook, the TokenWeb-side guard files |
-| `.github/workflows/` | This branch's own CI, release and partition guard |
+| `.github/workflows/` | This branch's own CI, release, partition guard and the template previews |
+| `.github/build-previews.sh` | Builds the two previews from the kit's current code |
 | `.github/rulesets/` | Branch and tag rules to import on GitHub |
 
 ## Releases
