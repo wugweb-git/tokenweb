@@ -1,5 +1,6 @@
 # Push a tag dlk-vX.Y.Z on the design-library-kit branch, or create that release on github.com with the
-# design-library-kit branch as its target. Either way this tests the kit and attaches the zip to the release.
+# design-library-kit branch as its target. Either way this tests the kit, packs it with npm, attaches the
+# zip and the npm tarball to the release, and moves the dlk/vMAJOR branch that action-mode repos use.
 name: Kit release
 on:
   push:
@@ -21,6 +22,7 @@ jobs:
         run: |
           v="${GITHUB_REF_NAME#dlk-v}"
           test "$v" = "$(cat VERSION)" || { echo "::error::Tag $GITHUB_REF_NAME does not match VERSION $(cat VERSION)"; exit 1; }
+          test "$(node -p "require('./package.json').version")" = "$v" || { echo "::error::package.json version does not match VERSION $v"; exit 1; }
           git merge-base --is-ancestor "$GITHUB_SHA" origin/design-library-kit || { echo "::error::Tag is not on the design-library-kit branch"; exit 1; }
           bash partition/guard.sh HEAD
       - run: node kit/scripts/design-library/test.mjs
@@ -30,13 +32,31 @@ jobs:
           mkdir "$d" && cp -r setup.mjs VERSION package.json README.md CHANGELOG.md kit examples "$d"/
           zip -qr "$d.zip" "$d"
           awk -v v="$v" '$0 ~ "^## "v {f=1; next} /^## / {f=0} f' CHANGELOG.md > notes.md
+          # npm tarball: the "files" list in package.json decides what ships (setup.mjs, VERSION, kit/, examples/, plus action.yml once listed there).
+          mkdir -p pack && npm pack --pack-destination pack --silent >/dev/null
+          test -f "pack/design-library-kit-$v.tgz" || { echo "::error::npm pack did not produce design-library-kit-$v.tgz"; exit 1; }
+          cp "pack/design-library-kit-$v.tgz" "pack/design-library-kit.tgz"   # stable name: releases/latest/download/design-library-kit.tgz
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          z="design-library-kit-$(cat VERSION).zip"
+          v=$(cat VERSION)
+          assets=("design-library-kit-$v.zip" "pack/design-library-kit-$v.tgz" "pack/design-library-kit.tgz")
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "$z" --clobber      # release made on github.com: attach the zip
+            gh release upload "$GITHUB_REF_NAME" "${assets[@]}" --clobber      # release made on github.com: attach the files
           else
-            gh release create "$GITHUB_REF_NAME" "$z" --title "Design-library kit $(cat VERSION)" --notes-file notes.md --verify-tag
+            gh release create "$GITHUB_REF_NAME" "${assets[@]}" --title "Design-library kit $v" --notes-file notes.md --verify-tag
           fi
+      - name: Move dlk/vMAJOR branch to this release
+        # Action-mode repos use uses: wugweb-git/tokenweb@dlk/vMAJOR. A branch, because the ruleset forbids moving dlk-v* tags.
+        # Only a fast-forward (or a new branch) is pushed; anything else fails the step.
+        run: |
+          set -euo pipefail
+          major="$(cut -d. -f1 < VERSION)"
+          b="dlk/v$major"
+          existing=$(git ls-remote --heads origin "$b")
+          if [ -n "$existing" ]; then
+            git fetch --no-tags origin "refs/heads/$b:refs/remotes/origin/$b"
+            git merge-base --is-ancestor "refs/remotes/origin/$b" "$GITHUB_SHA" || { echo "::error::$b is not an ancestor of $GITHUB_SHA; refusing to move it backwards or sideways"; exit 1; }
+          fi
+          git push origin "$GITHUB_SHA:refs/heads/$b"
