@@ -55,6 +55,22 @@ jobs:
           node -e 'const c=require("./design-library.config.json");process.exit(c.ignoreDirs.includes("android")&&!c.ignoreDirs.includes("ios")?0:1)'   # capacitor preset, only folders that exist
           node -e 'const s=require("./package.json").scripts;process.exit(/npx -y \S+ scan$/.test(s["design-library"])?0:1)'
           node "$GITHUB_WORKSPACE/setup.mjs" doctor --offline | tee /dev/stderr | grep -q 'runs as an action'
+      - name: Shell steps in the action and workflows parse (bash -n)
+        # Steps that only run on a target repo's default branch never run here, so check that every one at least parses.
+        run: |
+          ruby -ryaml -e '
+            fails = 0
+            ["action.yml", "templates/action/design-library.yml", "kit/.github/workflows/design-library.yml", "kit/.github/workflows/design-library-update.yml"].each do |f|
+              y = YAML.load_file(f)
+              steps = y["runs"] ? y["runs"]["steps"] : y["jobs"].values.flat_map { |j| j["steps"] || [] }
+              steps.each do |s|
+                next unless s["run"]
+                code = s["run"].gsub(/\$\{\{.*?\}\}/m, "x")
+                ok = IO.popen(["bash", "-n"], "r+", err: [:child, :out]) { |io| io.write(code); io.close_write; out = io.read; $?.success? || (puts "#{f}: #{s["name"] || s["id"]}: #{out}"; false) }
+                fails += 1 unless ok
+              end
+            end
+            exit(fails.zero? ? 0 : 1)'
       - name: Build the Pages previews (empty and sample)
         run: |
           .github/build-previews.sh "$RUNNER_TEMP/site"

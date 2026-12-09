@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.1.1
+
+- Fix: in action mode the "Commit outputs" step failed with a shell syntax error on the default branch (a comment swallowed the end of the line), so clean outputs weren't committed and Pages wasn't published. The scan itself ran. Kit CI now syntax-checks every shell step of the action and workflows, including steps that only run on a target repo's default branch.
+
 ## 3.1.0
 
 - Setup ends with a **Readiness** list: one line per thing the first run needs (self-test, pinned actions, the workflow's branches on GitHub, first scan, baseline, commit, decisions left, Pages, and with `--ship` the first run), each `ok`, `TODO` with its fix, or `--` when it couldn't be checked.
