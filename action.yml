@@ -1,0 +1,151 @@
+name: Design library
+description: Scans the repo's code and rebuilds its design library (tokens, components, report, exports). The design-library kit as one step.
+author: wugweb-git
+
+# Used by a target repo's .github/workflows/design-library.yml in action mode:
+#   - uses: actions/checkout@v4.2.2
+#     with: { fetch-depth: 0 }
+#   - uses: wugweb-git/tokenweb@dlk/v3      # follows every 3.x release; or pin @dlk-v3.0.0
+# The scanner comes from this action's own files, so nothing is copied into the repo.
+
+inputs:
+  strict:
+    description: Fail the run on any new validation error ("true" or "false").
+    default: 'false'
+  pages:
+    description: Stage the report for GitHub Pages on the default branch ("true" or "false"). The caller's pages job deploys it.
+    default: 'false'
+  comment:
+    description: Post or update the results comment on pull requests ("true" or "false").
+    default: 'true'
+  commit:
+    description: Commit clean outputs back to the default branch ("true" or "false").
+    default: 'true'
+  root:
+    description: The repo folder to scan, relative to the workspace.
+    default: '.'
+  github-token:
+    description: Token for the pull request comment.
+    default: ${{ github.token }}
+
+outputs:
+  status:
+    description: Run status from design-library/status.json (ok, partial, kept-last-good, crashed, missing).
+    value: ${{ steps.status.outputs.status }}
+  version:
+    description: The kit version that ran.
+    value: ${{ steps.kit.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - id: kit
+      shell: bash
+      run: |
+        v=$(cat "$GITHUB_ACTION_PATH/VERSION")
+        echo "version=$v" >> "$GITHUB_OUTPUT"
+        echo "Design-library kit $v (action mode)" >> "$GITHUB_STEP_SUMMARY"
+
+    - uses: actions/setup-node@v4.4.0
+      with:
+        node-version: 22.18.0 # pinned; 22.18+ can also import tailwind.config.ts
+
+    # Parsed files are cached by content hash; the key changes when the kit version changes.
+    - uses: actions/cache@v4.2.3
+      with:
+        path: ${{ inputs.root }}/design-library/.cache
+        key: design-library-${{ runner.os }}-${{ steps.kit.outputs.version }}-${{ github.sha }}
+        restore-keys: |
+          design-library-${{ runner.os }}-${{ steps.kit.outputs.version }}-
+
+    # Lets the scanner import tailwind.config.* and token modules that need their dependencies. No install scripts run.
+    - name: Install dependencies (best effort)
+      shell: bash
+      working-directory: ${{ inputs.root }}
+      run: |
+        if [ -f package-lock.json ]; then npm ci --ignore-scripts || echo "npm ci failed; scanning without dependencies"; fi
+
+    - name: Self-test
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/kit/scripts/design-library/test.mjs"
+
+    #   exit 0 ok · 1 errors with --strict, coverage below minCoverage, or onError=fail · 2 crash
+    - name: Build design library
+      shell: bash
+      working-directory: ${{ inputs.root }}
+      run: node "$GITHUB_ACTION_PATH/kit/scripts/design-library/build-model.mjs" --root . --out design-library ${{ inputs.strict == 'true' && '--strict' || '' }}
+
+    - name: Read run status
+      id: status
+      if: always()
+      shell: bash
+      working-directory: ${{ inputs.root }}
+      run: |
+        s=$(node -e "try{console.log(require('./design-library/status.json').status)}catch(e){console.log('missing')}")
+        echo "status=$s" >> "$GITHUB_OUTPUT"
+        echo "Design library run status: **$s**" >> "$GITHUB_STEP_SUMMARY"
+
+    - uses: actions/upload-artifact@v4.6.2
+      if: always()
+      with:
+        name: design-library
+        path: |
+          ${{ inputs.root }}/design-library/
+          !${{ inputs.root }}/design-library/.staging/
+          !${{ inputs.root }}/design-library/.cache/
+        include-hidden-files: true
+        retention-days: 30
+
+    - name: Comment on PR
+      if: always() && inputs.comment == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+      uses: actions/github-script@v7.0.1
+      env:
+        DL_ROOT: ${{ inputs.root }}
+      with:
+        github-token: ${{ inputs.github-token }}
+        script: |
+          const fs = require('fs'); const path = require('path');
+          const R = (p) => path.join(process.env.DL_ROOT || '.', p);
+          const read = (p) => { try { return fs.readFileSync(R(p), 'utf8'); } catch { return ''; } };
+          const status = (() => { try { return JSON.parse(read('design-library/status.json')); } catch { return { status: 'missing' }; } })();
+          const diagFile = status.status === 'kept-last-good' ? 'design-library/partial/diagnostics.json' : 'design-library/diagnostics.json';
+          let diag = { summary: {}, diagnostics: [] }; try { diag = JSON.parse(read(diagFile)); } catch {}
+          const errors = (diag.diagnostics || []).filter((d) => d.severity === 'error');
+          const fresh = (diag.diagnostics || []).filter((d) => d.new && d.severity !== 'info');
+          const lines = [...fresh, ...errors.filter((d) => !d.new)].slice(0, 15).map((d) => `- ${d.new ? '🆕 ' : ''}\`${d.code}\` ${d.message}${d.file ? ` (${d.file}${d.line ? ':' + d.line : ''})` : ''}`);
+          const head = { ok: '✅ Scan complete.', partial: '⚠️ Scan complete with structural errors; some data may be missing.', 'kept-last-good': '⚠️ Structural errors found. The last good output was kept; the new result is in `partial/` in the artifact.', crashed: '❌ The scan crashed. Nothing was replaced.' }[status.status] || `Status: ${status.status}`;
+          const s = diag.summary || {};
+          const marker = '<!-- design-library-report -->';
+          const body = [marker, head, '', `Validation: **${s.error ?? 0}** errors (${s.structural ?? 0} structural) · **${s.warning ?? 0}** warnings · new since baseline: **${s.new?.error ?? 0}** errors, **${s.new?.warning ?? 0}** warnings · fixed: **${s.fixed ?? 0}**`, ...(lines.length ? ['', ...lines] : []), '', read('design-library/CHANGES.md'), '', '_Full report: download the **design-library** artifact from this run and open index.html._'].join('\n');
+          const { owner, repo } = context.repo; const issue_number = context.issue.number;
+          const { data } = await github.rest.issues.listComments({ owner, repo, issue_number });
+          const mine = data.find((c) => c.body && c.body.startsWith(marker));
+          if (mine) await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body });
+          else await github.rest.issues.createComment({ owner, repo, issue_number, body });
+
+    # Commit only clean results to the default branch, so a broken run never replaces good data in git.
+    - name: Commit outputs
+      if: inputs.commit == 'true' && github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.status.outputs.status == 'ok'
+      shell: bash
+      working-directory: ${{ inputs.root }}
+      run: |
+        git config user.name  "design-library[bot]"
+        git config user.email "design-library[bot]@users.noreply.github.com"
+        git add design-library/design-library.json design-library/tokens.dtcg.json design-library/tokens.studio.json design-library/component-tokens.json design-library/exports design-library/CHANGES.md design-library/diagnostics.json
+        git diff --cached --quiet || { git commit -m "chore(design-library): update outputs [skip ci]"; git push; }
+
+    # Only the default branch publishes; only the report, data and exports go up (no cache or backups).
+    - name: Stage the site
+      if: inputs.pages == 'true' && github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+      shell: bash
+      working-directory: ${{ inputs.root }}
+      run: |
+        rm -rf "$GITHUB_WORKSPACE/_site" && mkdir "$GITHUB_WORKSPACE/_site" && touch "$GITHUB_WORKSPACE/_site/.nojekyll"
+        cd design-library
+        cp -r index.html *.json *.md exports "$GITHUB_WORKSPACE/_site/" 2>/dev/null || true
+        rm -f "$GITHUB_WORKSPACE/_site/status.json.tmp"
+        test -s "$GITHUB_WORKSPACE/_site/index.html"
+    - uses: actions/upload-pages-artifact@v3.0.1
+      if: inputs.pages == 'true' && github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+      with:
+        path: _site

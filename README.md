@@ -1,6 +1,6 @@
 # Design-library kit
 
-A drop-in kit that runs as a GitHub Action in **your** repo. On every push it scans the code and rebuilds the design library: tokens grouped by category and layer, components with their variants and states, mobile, desktop and PWA differences, a readable report and DTCG, Tokens Studio, CSS, SCSS, TS and Tailwind exports.
+A GitHub Action (and its installer) for **your** repo. On every push it scans the code and rebuilds the design library: tokens grouped by category and layer, components with their variants and states, mobile, desktop and PWA differences, a readable report and DTCG, Tokens Studio, CSS, SCSS, TS and Tailwind exports.
 
 **This is not TokenWeb.** TokenWeb is a separate Cloudflare project. The kit only shares its GitHub repo, on its own branch, `design-library-kit`, which has no history in common with TokenWeb and can never be merged into it (see [Partition](#partition)).
 
@@ -8,28 +8,54 @@ A drop-in kit that runs as a GitHub Action in **your** repo. On every push it sc
 
 ```bash
 cd path/to/your-repo
-npx github:wugweb-git/tokenweb#design-library-kit .            # or: node setup.mjs .
-npx github:wugweb-git/tokenweb#design-library-kit . --dry-run  # see the plan first
-npx github:wugweb-git/tokenweb#design-library-kit . --auto     # the whole first setup, committed locally
+npx -y https://github.com/wugweb-git/tokenweb/releases/latest/download/design-library-kit.tgz . --ship
 ```
 
-Add `--pages` to publish the library at `https://<owner>.github.io/<repo>/` (the report, its data and exports, rebuilt on every push to the default branch).
+That one command, with `gh` signed in: makes a `design-library/setup` branch, adds the kit, scans, applies the safe setup hints, saves the baseline, commits, pushes, opens the pull request, waits for the first Design library run and prints its result. What's left for a person is listed in the pull request (which layer a folder is, what role a colour has).
 
-With `--auto` it also creates a `design-library/setup` branch, scans, applies the safe setup hints, saves the baseline and commits the kit files. It never pushes; it prints the push command and the few decisions left for you (which layer a folder is, what role a colour has).
+The package URL is always the latest release; it installs a tested, released kit, not the branch head. Shorter variants:
 
-Options: `--base <branch>` (where the setup branch starts), `--branches main,dev` (which branches the workflow runs on), `--hook` (pre-commit hook), `--force` (overwrite files that differ), `--no-verify-pins`.
+```bash
+npx -y <package url> . --dry-run   # see the plan first
+npx -y <package url> . --auto      # everything up to the commit; you push
+npx -y <package url> .             # only add the files; follow the "Next" lines
+```
 
-Without `--auto`, follow the "Next" lines it prints: create a branch, run `npm run design-library`, then `npm run design-library:tune` to apply the setup hints, save a baseline, commit and push. `npm run design-library:doctor` checks the install at any time and gives the fix for each problem. Don't commit the `design-library/` output folder yourself; the workflow commits it after each clean run on the default branch.
+### Action mode (default) and copy mode
 
-The repo is public, so `npx github:` needs no sign-in. You can also download the zip from the [Releases](https://github.com/wugweb-git/tokenweb/releases) page and run `node setup.mjs <repo>`.
+New installs use **action mode**: the repo's workflow calls the kit as a GitHub Action, `uses: wugweb-git/tokenweb@dlk/v3`. No scanner files are copied in. The repo keeps only its own choices: `design-library.config.json`, `design-library.docs.json`, `design-library.baseline.json`. `dlk/v3` follows every 3.x release, so updates reach the repo with no pull request. Use `--pin` to pin one release (`@dlk-v3.0.0`) and update by hand instead. Locally, the npm scripts run the released kit with `npx` (`npm run design-library`, `:tune`, `:doctor` and the rest).
+
+**Copy mode** (`--mode copy`) copies the scanner into `scripts/design-library/`, as 2.x did. Use it for a repo that must not run code from outside the repo in CI. Copied installs stay copy mode on `--update` unless you pass `--mode action`, which switches them: it removes `scripts/design-library/` and the weekly update workflow and points the npm scripts at the released kit.
+
+### Presets
+
+Setup starts the repo's config from presets, so the same decision isn't made twice:
+
+- `capacitor` applies by itself when `@capacitor/core` or `capacitor.config.*` is found: it excludes `android/` and `ios/` (generated native shells).
+- `design-sync` applies by itself when `.design-sync/` or `.ds-sync/` exists: it excludes those copies.
+- `--preset wugweb` adds Wugweb's shared defaults. `--preset ./file.json`, an `https://` URL, or another repo's `design-library.config.json` work too.
+
+`--no-presets` turns the automatic ones off. See [presets/README.md](presets/README.md).
+
+### Options
+
+`--ship`, `--auto`, `--dry-run`, `--mode action|copy`, `--pin`, `--preset a,b`, `--no-presets`, `--pages` (publish the library at `https://<owner>.github.io/<repo>/`), `--base <branch>` (where the setup branch starts), `--branches main,dev` (which branches the workflow runs on), `--hook` (pre-commit hook), `--force` (overwrite files that differ), `--no-verify-pins`.
+
+`npm run design-library:doctor` checks the install at any time and gives the fix for each problem. Don't commit the `design-library/` output folder yourself; the workflow commits it after each clean run on the default branch.
+
+Unreleased kit (the branch head), for testing a change before it's released: `npx github:wugweb-git/tokenweb#design-library-kit <repo>`.
 
 ## Update a repo that already has it
 
+**Action mode:** nothing to do for releases of the same major version; the next run uses them. For a new major version (`dlk/v4`), run `npx -y <package url> . --update`.
+
+**Copy mode:**
+
 ```bash
-npx github:wugweb-git/tokenweb#design-library-kit . --update          # or --update --auto: own branch, scan, commit
+npx -y https://github.com/wugweb-git/tokenweb/releases/latest/download/design-library-kit.tgz . --update   # or --update --ship
 ```
 
-Each repo also gets a weekly check (`.github/workflows/design-library-update.yml`) that opens this update as a pull request when a new kit is released. Allow it in Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests". GitHub's built-in token can't change workflow files, so when a release changes them the pull request leaves them out and says so, unless you add a `DESIGN_LIBRARY_UPDATE_TOKEN` secret (fine-grained, this repo only: Contents, Pull requests and Workflows, read and write).
+Each copy-mode repo also gets a weekly check (`.github/workflows/design-library-update.yml`) that opens this update as a pull request when a new kit is released. Allow it in Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests" (`--ship` turns this on). GitHub's built-in token can't change workflow files, so when a release changes them the pull request leaves them out and says so, unless you add a `DESIGN_LIBRARY_UPDATE_TOKEN` secret (fine-grained, this repo only: Contents, Pull requests and Workflows, read and write).
 
 The update replaces the scanner, workflows, Dependabot file and skill. It keeps the repo's `design-library.config.json`, `design-library.docs.json`, baseline and the workflow's branch list.
 
@@ -44,8 +70,11 @@ Both are rebuilt from this branch whenever `kit/` or `examples/` change, so they
 
 | Path | What it is |
 |---|---|
-| `setup.mjs` | Installer and updater |
-| `kit/` | Exactly what lands in a target repo |
+| `setup.mjs` | Installer and updater; also runs the kit's tools (`scan`, `tune`, `doctor`, `test`) for action-mode repos |
+| `action.yml` | The kit as a GitHub Action (action mode) |
+| `templates/action/` | The workflow and skill an action-mode repo gets |
+| `presets/` | Starting settings for new configs |
+| `kit/` | The scanner; exactly what lands in a copy-mode repo |
 | `examples/` | Sample config (overrides), sample docs, contributing guide, and `sample-project/`, the made-up app the sample preview is built from |
 | `partition/` | Guard script, pre-push hook, the TokenWeb-side guard files |
 | `.github/workflows/` | This branch's own CI, release, partition guard and the template previews |
@@ -54,7 +83,7 @@ Both are rebuilt from this branch whenever `kit/` or `examples/` change, so they
 
 ## Releases
 
-Bump `VERSION`, `package.json` and `kit/scripts/design-library/VERSION`, add a section to `CHANGELOG.md`, then push a tag `dlk-vX.Y.Z` from this branch. The release workflow tests the kit and publishes a GitHub Release with the zip.
+Bump `VERSION`, `package.json` and `kit/scripts/design-library/VERSION`, add a section to `CHANGELOG.md`, then push a tag `dlk-vX.Y.Z` from this branch. The release workflow tests the kit, publishes a GitHub Release with the zip and the npm package (`design-library-kit.tgz`, the install URL above), and moves the `dlk/vX` branch that action-mode repos follow. A release reaches every action-mode repo on its next run, so tag only what has passed Kit CI.
 
 ## Partition
 

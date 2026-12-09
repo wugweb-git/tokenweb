@@ -29,7 +29,7 @@ jobs:
           git add -A; git commit -qm init
           mkdir -p .design-sync/src && for n in Button Card Modal; do printf 'export function %s(){return <div className="btn"/>}\n' $n | tee src/$n.tsx > .design-sync/src/$n.tsx; done
           git add -A; git commit -qm components
-          node "$GITHUB_WORKSPACE/setup.mjs" . --auto --no-verify-pins
+          node "$GITHUB_WORKSPACE/setup.mjs" . --auto --mode copy --no-verify-pins
           test -s design-library/design-library.json && test -s design-library/index.html
           test "$(git branch --show-current)" = design-library/setup
           test -z "$(git ls-files design-library/)"            # generated output not committed
@@ -38,9 +38,47 @@ jobs:
           grep -q 'Data map' design-library/index.html
           node -e 'const g=require("./design-library/design-library.json").meta.generator;process.exit(g==="design-library@"+require("fs").readFileSync("scripts/design-library/VERSION","utf8").trim()?0:1)'   # report label matches the kit
           node -e 'const s=require("./design-library/design-library.json").meta.sources;process.exit(s.find(x=>x.id==="components").files>=3&&!s.find(x=>x.id==="motion").files?0:1)'
+      - name: Install in action mode (no scanner files copied) and scan
+        run: |
+          T=$(mktemp -d); git init -q -b main "$T/app"; cd "$T/app"
+          git config user.email ci@example.com; git config user.name ci
+          echo '{"name":"app","dependencies":{"@capacitor/core":"^6.0.0"}}' > package.json; mkdir -p src android/app
+          printf ':root{--color-blue-600:#2563eb;--space-4:16px}\n.btn{background:var(--color-blue-600);padding:var(--space-4)}\n' > src/app.css
+          printf 'export function Button(){return <button className="btn"/>}\n' > src/Button.tsx
+          git add -A; git commit -qm init
+          node "$GITHUB_WORKSPACE/setup.mjs" . --auto --preset wugweb --no-verify-pins
+          test ! -e scripts/design-library                     # nothing copied
+          test ! -e .github/workflows/design-library-update.yml
+          grep -q 'uses: wugweb-git/tokenweb@dlk/v3' .github/workflows/design-library.yml
+          test -s design-library/design-library.json && test -z "$(git ls-files design-library/)"
+          node -e 'const c=require("./design-library.config.json");process.exit(c.ignoreDirs.includes("android")&&!c.ignoreDirs.includes("ios")?0:1)'   # capacitor preset, only folders that exist
+          node -e 'const s=require("./package.json").scripts;process.exit(/npx -y \S+ scan$/.test(s["design-library"])?0:1)'
+          node "$GITHUB_WORKSPACE/setup.mjs" doctor --offline | tee /dev/stderr | grep -q 'runs as an action'
       - name: Build the Pages previews (empty and sample)
         run: |
           .github/build-previews.sh "$RUNNER_TEMP/site"
           grep -q 'Design library · empty-template' "$RUNNER_TEMP/site/index.html"
           grep -q 'Design library · sample' "$RUNNER_TEMP/site/sample/index.html"
           node -e 'const s=require(process.argv[1]).summary;process.exit(s.tokens>0&&s.components>0?0:1)' "$RUNNER_TEMP/site/sample/design-library.json"
+
+  # The composite action itself (action.yml), run the way a target repo runs it.
+  action:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - name: Make a sample repo to scan
+        run: |
+          mkdir -p "$RUNNER_TEMP/app" && cp -r examples/sample-project/. "$RUNNER_TEMP/app/" && mv "$RUNNER_TEMP/app" ./_app
+          cd _app && git init -q -b main && git config user.email ci@example.com && git config user.name ci && git add -A && git commit -qm init
+      - id: dl
+        uses: ./
+        with:
+          root: _app
+          comment: 'false'
+          commit: 'false'
+      - name: Check the action's result
+        run: |
+          test "${{ steps.dl.outputs.status }}" = ok
+          test "${{ steps.dl.outputs.version }}" = "$(cat VERSION)"
+          node -e 'const j=require("./_app/design-library/design-library.json");process.exit(j.summary.components>0&&j.meta.generator==="design-library@"+require("fs").readFileSync("VERSION","utf8").trim()?0:1)'

@@ -5,6 +5,8 @@
  *   node scripts/design-library/install.mjs            add npm scripts and .gitignore lines
  *   node scripts/design-library/install.mjs --hook     also add a pre-commit hook
  *   node scripts/design-library/install.mjs --dry-run  show what would change
+ *   install.mjs --mode action --pkg <npx spec>        action mode: the npm scripts run the released kit with npx,
+ *                                                     because no scanner files live in the repo (setup passes these)
  *
  * npm scripts:  design-library · design-library:strict · design-library:test · design-library:baseline · design-library:restore · design-library:tune · design-library:doctor
  * Hook: when scanner files are staged, runs the self-test; when design files are staged, runs a quick strict scan
@@ -18,12 +20,24 @@ const argv = process.argv.slice(2);
 const dry = argv.includes('--dry-run');
 const root = path.resolve(argv.find((a, i) => argv[i - 1] === '--root') || '.');
 const S = 'scripts/design-library';
+const val = (k) => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : null; };
+const ACTION = val('mode') === 'action';
+const PKG = val('pkg') || 'https://github.com/wugweb-git/tokenweb/releases/latest/download/design-library-kit.tgz';
+const run = (sub, extra = '') => `npx -y ${PKG} ${sub}${extra ? ' ' + extra : ''}`;
 const changes = [], skipped = [];
 const write = (file, content, what) => { changes.push(what); if (!dry) fs.writeFileSync(file, content); };
 
 // 1. npm scripts
 const pkgFile = path.join(root, 'package.json');
-const SCRIPTS = {
+const SCRIPTS = ACTION ? {
+  'design-library': run('scan'),
+  'design-library:strict': run('scan', '--strict'),
+  'design-library:test': run('test'),
+  'design-library:baseline': run('scan', '--update-baseline'),
+  'design-library:restore': run('scan', '--restore'),
+  'design-library:tune': run('tune'),
+  'design-library:doctor': run('doctor'),
+} : {
   'design-library': `node ${S}/build-model.mjs`,
   'design-library:strict': `node ${S}/build-model.mjs --strict`,
   'design-library:test': `node ${S}/test.mjs`,
@@ -36,9 +50,16 @@ if (fs.existsSync(pkgFile)) {
   const raw = fs.readFileSync(pkgFile, 'utf8'); let pkg;
   try { pkg = JSON.parse(raw); } catch (e) { console.error(`package.json is not valid JSON (${e.message}). Nothing was changed.`); process.exit(1); }
   pkg.scripts ??= {}; let added = 0;
-  for (const [k, v] of Object.entries(SCRIPTS)) { if (pkg.scripts[k] == null) { pkg.scripts[k] = v; added++; } else if (pkg.scripts[k] !== v) skipped.push(`npm script "${k}" already exists and was left as it is`); }
+  // Switching to action mode: scripts that still run the copied scanner (scripts/design-library/) are replaced; anything else the repo wrote stays.
+  const copied = (v) => typeof v === 'string' && v.startsWith(`node ${S}/`);
+  let replaced = 0;
+  for (const [k, v] of Object.entries(SCRIPTS)) {
+    if (pkg.scripts[k] == null) { pkg.scripts[k] = v; added++; }
+    else if (ACTION && pkg.scripts[k] !== v && copied(pkg.scripts[k])) { pkg.scripts[k] = v; replaced++; }
+    else if (pkg.scripts[k] !== v) skipped.push(`npm script "${k}" already exists and was left as it is`);
+  }
   const indent = (raw.match(/^\{\n([ \t]+)/) || [, '  '])[1];
-  if (added) write(pkgFile, JSON.stringify(pkg, null, indent) + (raw.endsWith('\n') ? '\n' : ''), `package.json: added ${added} npm script${added > 1 ? 's' : ''}`);
+  if (added || replaced) write(pkgFile, JSON.stringify(pkg, null, indent) + (raw.endsWith('\n') ? '\n' : ''), `package.json: ${[added && `added ${added} npm script${added > 1 ? 's' : ''}`, replaced && `switched ${replaced} npm script${replaced > 1 ? 's' : ''} to the released kit`].filter(Boolean).join('; ')}`);
 } else skipped.push('no package.json, so no npm scripts were added; run the node commands directly');
 
 // 2. .gitignore
@@ -49,7 +70,7 @@ const missing = LINES.filter((l) => !have.split(/\r?\n/).includes(l));
 if (missing.length) write(gi, have + (have && !have.endsWith('\n') ? '\n' : '') + '\n# design-library (generated)\n' + missing.join('\n') + '\n', `.gitignore: added ${missing.length} line${missing.length > 1 ? 's' : ''}`);
 
 // 2b. Keep the repo's linters and formatters off the kit's own scripts and generated files
-const KIT_PATHS = ['scripts/design-library/', 'design-library/'];
+const KIT_PATHS = ACTION ? ['design-library/'] : ['scripts/design-library/', 'design-library/'];
 for (const name of ['.prettierignore', '.eslintignore', '.stylelintignore', '.biomeignore']) {
   const f = path.join(root, name); if (!fs.existsSync(f)) continue;
   const txt = fs.readFileSync(f, 'utf8'); const lack = KIT_PATHS.filter((l) => !txt.split(/\r?\n/).includes(l));
@@ -71,11 +92,11 @@ if (eslintCfg) {
 
 // 3. pre-commit hook
 if (argv.includes('--hook')) {
-  const body = `# design-library: self-test when the scanner changes, quick strict scan when design files change
+  const scanCmd = ACTION ? run('scan', '--strict --quiet') : `node ${S}/build-model.mjs --strict --quiet`;
+  const body = `# design-library: ${ACTION ? '' : 'self-test when the scanner changes, '}quick strict scan when design files change
 files=$(git diff --cached --name-only --diff-filter=ACMR)
-if echo "$files" | grep -q '^${S}/'; then node ${S}/test.mjs || exit 1; fi
-if echo "$files" | grep -Eq '\\.(css|scss|less|pcss)$|tokens?.*\\.(json|ya?ml)$|tailwind\\.config|\\.(tsx|jsx|vue|svelte|astro)$|\\.svg$|design-library\\.(config|docs|baseline)\\.json$'; then
-  node ${S}/build-model.mjs --strict --quiet || { echo "design-library: new problems found. See design-library/diagnostics.json, or commit with --no-verify to skip."; exit 1; }
+${ACTION ? '' : `if echo "$files" | grep -q '^${S}/'; then node ${S}/test.mjs || exit 1; fi\n`}if echo "$files" | grep -Eq '\\.(css|scss|less|pcss)$|tokens?.*\\.(json|ya?ml)$|tailwind\\.config|\\.(tsx|jsx|vue|svelte|astro)$|\\.svg$|design-library\\.(config|docs|baseline)\\.json$'; then
+  ${scanCmd} || { echo "design-library: new problems found. See design-library/diagnostics.json, or commit with --no-verify to skip."; exit 1; }
 fi
 `;
   const husky = path.join(root, '.husky');
