@@ -66,8 +66,11 @@ jobs:
               steps.each do |s|
                 next unless s["run"]
                 code = s["run"].gsub(/\$\{\{.*?\}\}/m, "x")
-                ok = IO.popen(["bash", "-n"], "r+", err: [:child, :out]) { |io| io.write(code); io.close_write; out = io.read; $?.success? || (puts "#{f}: #{s["name"] || s["id"]}: #{out}"; false) }
-                fails += 1 unless ok
+                out = IO.popen(["bash", "-n"], "r+", err: [:child, :out]) { |io| io.write(code); io.close_write; io.read }
+                unless $?.success?
+                  puts "#{f}: #{s["name"] || s["id"]}: #{out}"
+                  fails += 1
+                end
               end
             end
             exit(fails.zero? ? 0 : 1)'
