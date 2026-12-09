@@ -230,12 +230,14 @@ if (!dry) {
 } else out.did.push(`(dry run) would add the npm scripts and .gitignore lines${ACTION ? ` (running the kit with npx -y ${PKG})` : ''}` + (flag('hook') ? ' and the pre-commit hook' : ''));
 
 // ---------- pinned action versions ----------
+let pinsOk = null; // null: not checked
 if (!flag('no-verify-pins')) {
   const wf = fs.readFileSync(SOURCES.get(WF), 'utf8');
   const pins = [...new Set([...wf.matchAll(/uses:\s*([\w-]+\/[\w-]+)@([\w.]+)/g)].filter((m) => m[1] !== 'wugweb-git/tokenweb').map((m) => `${m[1]}@${m[2]}`))];
   const missing = [];
   for (const p of pins) { const [repo, v] = p.split('@'); const r = git(`ls-remote --tags https://github.com/${repo} refs/tags/${v}`, HERE); if (r === null) { out.warn.push('could not reach GitHub to check action pins; skipped.'); break; } if (!r) missing.push(p); }
   if (missing.length) out.warn.push(`these pinned actions do not exist: ${missing.join(', ')}. Update them in .github/workflows/design-library.yml.`); else if (pins.length) out.did.push(`checked ${pins.length} pinned action versions: all exist`);
+  pinsOk = !missing.length;
 }
 
 // ---------- self-test ----------
@@ -278,7 +280,7 @@ if (auto) {
 }
 
 // ---------- --pages: GitHub Pages from Actions, plus the switch the workflow reads ----------
-let pagesUrl = null;
+let pagesUrl = null, pagesEnvOk = null;
 if (flag('pages') && !dry) {
   const slugP = (remote || '').replace(/\.git$/, '').match(/github\.com[:/](.+\/.+)$/)?.[1];
   const cmds = slugP ? [`gh api -X POST repos/${slugP}/pages -f build_type=workflow   # or -X PUT if Pages is already on`, `gh variable set DESIGN_LIBRARY_PAGES --body true -R ${slugP}`] : [];
@@ -289,6 +291,17 @@ if (flag('pages') && !dry) {
     const on = gh(`api repos/${slugP}/pages -X PUT -f build_type=workflow`) !== null || gh(`api repos/${slugP}/pages -X POST -f build_type=workflow`) !== null;
     const v = gh(`variable set DESIGN_LIBRARY_PAGES --body true -R ${slugP}`) !== null;
     if (on && v) { const [o, r] = slugP.split('/'); pagesUrl = `https://${o.toLowerCase()}.github.io/${r}/`; out.did.push(`GitHub Pages on (source: GitHub Actions); the next run on ${defaultBranch || 'the default branch'} publishes ${pagesUrl}`); }
+    // Preflight: the github-pages environment must let the default branch deploy, or the first publish fails.
+    const env = (() => { try { return JSON.parse(gh(`api repos/${slugP}/environments/github-pages`)); } catch { return null; } })();
+    const pol = env?.deployment_branch_policy;
+    if (!env || !pol) pagesEnvOk = true; // no environment yet (GitHub creates it on the first deploy) or every branch allowed
+    else if (pol.protected_branches) { pagesEnvOk = false; out.warn.push(`--pages: the github-pages environment only allows protected branches. Protect ${defaultBranch || 'the default branch'}, or change it in Settings → Environments → github-pages.`); }
+    else if (pol.custom_branch_policies && defaultBranch) {
+      const names = (() => { try { return JSON.parse(gh(`api repos/${slugP}/environments/github-pages/deployment-branch-policies`)).branch_policies.map((b) => b.name); } catch { return null; } })();
+      if (names && names.includes(defaultBranch)) pagesEnvOk = true;
+      else if (gh(`api -X POST repos/${slugP}/environments/github-pages/deployment-branch-policies -f name=${defaultBranch} -f type=branch`) !== null) { pagesEnvOk = true; out.did.push(`allowed ${defaultBranch} to deploy to the github-pages environment`); }
+      else { pagesEnvOk = false; out.warn.push(`--pages: the github-pages environment doesn't allow ${defaultBranch} to deploy. Add it in Settings → Environments → github-pages.`); }
+    }
     else { out.warn.push('--pages: gh could not change the Pages settings (needs admin on the repo). Run these once:'); out.warn.push(...cmds.map((c) => '  ' + c)); }
   }
 }
@@ -330,9 +343,30 @@ if (ship && committed) {
 console.log(`design-library-kit ${VERSION} ${update ? 'update' : 'install'} · ${ACTION ? `action mode (wugweb-git/tokenweb@${kitRef})` : 'copy mode'}${dry ? ' (dry run: nothing changed)' : ''} in ${root}`);
 const runsOn = update ? ((fs.existsSync(path.join(root, '.github/workflows/design-library.yml')) && (fs.readFileSync(path.join(root, '.github/workflows/design-library.yml'), 'utf8').match(/branches: \[([^\]]*)\]/) || [])[1]) || branches.join(', ')) : branches.join(', ');
 console.log(`Branches: base ${base || '(unknown)'} · workflow runs on [${runsOn}]${defaultBranch ? ` · GitHub default ${defaultBranch}` : ''}`);
+const runsOnList = String(runsOn).split(',').map((b) => b.trim()).filter(Boolean);
+const heads = remote && !dry ? (() => { const h = git('ls-remote --heads origin'); return h === null ? null : h.split('\n').map((l) => l.split('refs/heads/')[1]).filter(Boolean); })() : null;
 if (out.did.length) console.log(`\n${dry ? 'Would do' : 'Done'}:\n  ${out.did.join('\n  ')}`);
 if (out.kept.length) console.log(`\nKept as they are (this repo's own): ${out.kept.join(', ')}`);
 if (out.warn.length) console.log(`\nWarnings:\n  ${out.warn.join('\n  ')}`);
+// ---------- readiness: one line per thing the first run needs ----------
+if (!dry) {
+  const ready = [];
+  const mark = (ok, label, fix) => ready.push(`${ok === true ? 'ok  ' : ok === false ? 'TODO' : '--  '}  ${label}${ok === false && fix ? `  (${fix})` : ''}`);
+  mark(true, 'self-test passed');
+  mark(pinsOk, pinsOk === null ? 'pinned actions not checked (--no-verify-pins)' : 'pinned action versions exist', 'see Warnings');
+  if (heads) { const gone = runsOnList.filter((b) => !heads.includes(b)); mark(!gone.length, `workflow branches exist on GitHub (${runsOnList.join(', ')})`, `missing: ${gone.join(', ')}`); }
+  else mark(null, 'workflow branches not checked (no GitHub remote)');
+  if (auto) {
+    const st = (() => { try { return JSON.parse(fs.readFileSync(path.join(root, 'design-library', 'status.json'), 'utf8')).status; } catch { return 'missing'; } })();
+    mark(st === 'ok', `first local scan: ${st}`, 'read design-library/diagnostics.json');
+    if (!update) mark(fs.existsSync(path.join(root, 'design-library.baseline.json')), 'baseline saved', 'npm run design-library:baseline');
+    mark(committed, `committed on ${setupBranch}`, 'commit the staged files');
+    mark(waiting.length ? false : true, waiting.length ? `${waiting.length} setup decision${waiting.length > 1 ? 's' : ''} left for a person` : 'no setup decisions left', 'listed under Next');
+  }
+  if (flag('pages')) mark(pagesUrl ? pagesEnvOk !== false : false, 'GitHub Pages on, and the default branch may deploy', 'see Warnings');
+  if (ship) mark(shipped ? shipped.conclusion === 'success' : false, shipped ? `first Design library run: ${shipped.conclusion}` : 'pushed, pull request and first run', 'see Warnings');
+  console.log(`\nReadiness:\n  ${ready.join('\n  ')}`);
+}
 if (auto) {
   out.next = shipped ? [`review and merge ${shipped.pr}`] : ship ? [] : [`git push -u origin ${setupBranch}`, `then open a pull request into ${base || 'your default branch'}, or merge it directly`];
   if (waiting.length) out.next.push(`Decide these (npm run design-library:tune -- --accept <code>, or edit design-library.config.json):\n    ${waiting.map((h) => `${h.code}: ${h.message}`).join('\n    ')}`);
