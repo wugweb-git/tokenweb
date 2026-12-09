@@ -1,0 +1,10 @@
+.checkout-summary {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elevation-1);
+}
+.checkout-summary__total { font-weight: var(--weight-semibold); color: var(--color-text); }
+.checkout-summary__saved { color: var(--color-success); }

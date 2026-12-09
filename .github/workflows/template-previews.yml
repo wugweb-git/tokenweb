@@ -1,0 +1,40 @@
+name: Template previews on Pages
+
+# Builds both previews from the kit's current code and publishes them from this branch only:
+#   https://<owner>.github.io/<repo>/         empty template (the kit on an empty repo)
+#   https://<owner>.github.io/<repo>/sample/  sample template (the kit on examples/sample-project)
+# Runs whenever the kit, the examples or this build change, so the previews never fall behind the template.
+on:
+  push:
+    branches: [design-library-kit]
+    paths: [kit/**, examples/**, .github/build-previews.sh, .github/workflows/template-previews.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-template-previews
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 22.18.0
+      - name: Build the empty and sample previews
+        run: .github/build-previews.sh _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3.0.1
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4.0.5

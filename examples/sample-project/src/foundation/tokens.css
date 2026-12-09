@@ -1,0 +1,83 @@
+/* Brand palette. Build roles from these; don't use them in components directly. */
+:root {
+  --brand-50: #eef2ff;
+  --brand-100: #e0e7ff;
+  --brand-300: #a5b4fc;
+  --brand-500: #6366f1;
+  --brand-600: #4f46e5;
+  --brand-700: #4338ca;
+  --brand-900: #312e81;
+  --gray-50: #f9fafb;
+  --gray-200: #e5e7eb;
+  --gray-500: #6b7280;
+  --gray-800: #1f2937;
+  --gray-900: #111827;
+
+  /* Main action colour. One primary action per view. */
+  --color-primary: var(--brand-600);
+  --color-primary-hover: var(--brand-700);
+  --color-text: var(--gray-900);
+  --color-text-muted: var(--gray-500);
+  --color-background: #ffffff;
+  --color-surface: var(--gray-50);
+  --color-border: var(--gray-200);
+  --color-danger: #dc2626;
+  --color-success: #16a34a;
+
+  /* Base spacing scale. Multiples of 4px. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-section: 48px;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+
+  --font-sans: "Inter", system-ui, sans-serif;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 20px;
+  --text-2xl: 32px;
+  --leading-tight: 1.2;
+  --leading-normal: 1.5;
+  --weight-regular: 400;
+  --weight-semibold: 600;
+
+  --elevation-1: 0 1px 2px rgb(0 0 0 / 0.06);
+  --elevation-2: 0 4px 12px rgb(0 0 0 / 0.1);
+
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  --focus-ring: 0 0 0 3px var(--brand-300);
+  --z-overlay: 100;
+}
+
+[data-theme="dark"] {
+  --color-text: var(--gray-50);
+  --color-text-muted: var(--gray-200);
+  --color-background: var(--gray-900);
+  --color-surface: var(--gray-800);
+  --color-border: #374151;
+  --color-primary: var(--brand-500);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --text-2xl: 40px;
+    --space-section: 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+  }
+}

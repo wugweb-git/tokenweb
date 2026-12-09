@@ -30,7 +30,8 @@ import { analyseScale } from './scales.mjs';
 import { scanSvgFiles, iconUsage, iconCss } from './icons.mjs';
 import { openCache, hash } from './cache.mjs';
 
-const VERSION = '1.0.0';
+// The kit's version, from the VERSION file installed next to this script (so the report's generator label can't go stale).
+const VERSION = (() => { try { return fs.readFileSync(new URL('./VERSION', import.meta.url), 'utf8').trim(); } catch { return 'unknown'; } })();
 const argv = process.argv.slice(2);
 const arg = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
 const ROOT = path.resolve(arg('root', '.'));

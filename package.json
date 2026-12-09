@@ -1,6 +1,6 @@
 {
   "name": "design-library-kit",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "private": true,
   "description": "Drop-in GitHub Actions kit that scans a repo's code and builds its design library (tokens, components, report, exports). Lives on the design-library-kit branch of wugweb-git/tokenweb; it is not part of TokenWeb.",
   "type": "module",
