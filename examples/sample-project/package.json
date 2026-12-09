@@ -1,0 +1,8 @@
+{
+  "name": "sample-project",
+  "private": true,
+  "dependencies": {
+    "lucide-react": "^0.400.0",
+    "react": "^19.0.0"
+  }
+}

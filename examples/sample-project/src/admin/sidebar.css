@@ -1,0 +1,9 @@
+.admin-sidebar {
+  width: 240px;
+  padding: var(--space-4);
+  background: var(--gray-900);
+  color: var(--gray-50);
+}
+.admin-sidebar a { display: block; padding: var(--space-2); border-radius: var(--radius-sm); color: inherit; }
+.admin-sidebar a:hover { background: var(--gray-800); }
+.admin-sidebar a[aria-current="page"] { background: var(--brand-700); }

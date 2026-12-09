@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.1
+
+- The report's generator label now comes from the kit's `VERSION` file. Before, every `design-library.json` said `design-library@1.0.0` whatever kit was installed. Kit CI now checks the label matches.
+- Two live previews, rebuilt from the kit's code whenever it changes: the empty template at `https://wugweb-git.github.io/tokenweb/` and a sample template at `https://wugweb-git.github.io/tokenweb/sample/`, built from a small made-up app in `examples/sample-project/` with the example config and docs. Kit CI builds both on every pull request.
+
 ## 2.1.0
 
 - Data map: a new report page (Quality → Data map) lists every source the scan read in this repo, with how many files, tokens and components came from each, and which kinds of source aren't present. The same list is in `design-library.json` under `meta.sources`.
