@@ -73,7 +73,11 @@ if (+process.versions.node.split('.')[0] < 18) die(`needs Node 18 or later; this
 if (!target) die(`name the target repo folder, for example:  npx -y ${PKG_LATEST} ../my-app`);
 const root = path.resolve(target);
 if (!fs.existsSync(root)) die(`${root} does not exist.`);
-if (git('rev-parse --is-inside-work-tree') !== 'true') die(`${root} is not a git repository.`);
+if (git('rev-parse --is-inside-work-tree') !== 'true') {
+  // Often run from the folder that holds the repos: name them, so the next command is obvious.
+  const repos = fs.readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory() && fs.existsSync(path.join(root, e.name, '.git'))).map((e) => e.name).sort();
+  die(`${root} is not a git repository.${repos.length ? `\nIt holds ${repos.length} repo${repos.length > 1 ? 's' : ''}; name the one to set up instead of ".", for example:\n  npx -y ${PKG_LATEST} ${(() => { const ex = path.join(root, repos.find((r) => !/\s/.test(r)) || repos[0]); return /\s/.test(ex) ? JSON.stringify(ex) : ex; })()} --dry-run\nRepos here: ${repos.slice(0, 30).join(', ')}${repos.length > 30 ? ', …' : ''}` : ' Run it inside a repo, or give the repo\'s path instead of ".".'}`);
+}
 if (git('rev-parse --show-toplevel') !== fs.realpathSync(root)) die(`run it on the repo root (${git('rev-parse --show-toplevel')}), not a subfolder.`);
 if (fs.existsSync(path.join(root, '.partition-tokenweb')) || fs.existsSync(path.join(root, '.partition-design-library-kit'))) die('this is the TokenWeb repo (or the kit\'s own branch). The kit is never installed there.');
 

@@ -3,6 +3,7 @@
 ## 3.1.1
 
 - Fix: in action mode the "Commit outputs" step failed with a shell syntax error on the default branch (a comment swallowed the end of the line), so clean outputs weren't committed and Pages wasn't published. The scan itself ran. Kit CI now syntax-checks every shell step of the action and workflows, including steps that only run on a target repo's default branch.
+- Run from a folder that holds repos (not a repo itself), setup now lists them and prints the command with a real path, instead of only saying it isn't a git repository.
 
 ## 3.1.0
 
