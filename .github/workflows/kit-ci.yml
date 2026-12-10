@@ -18,6 +18,8 @@ jobs:
           node-version: 22.18.0
       - name: Scanner self-test
         run: node kit/scripts/design-library/test.mjs
+      - name: Tailwind v4 + shadcn fixture
+        run: node .github/check-tailwind-fixture.mjs
       - name: VERSION files agree
         run: test "$(cat VERSION)" = "$(cat kit/scripts/design-library/VERSION)" && test "$(cat VERSION)" = "$(node -p 'require("./package.json").version')"
       - name: Install into a sample repo and scan it

@@ -42,6 +42,8 @@ export const RULES = {
   'name-grammar': 'The token name has characters other than lowercase letters, digits, dots and hyphens.',
   'unresolved': 'The value still contains a reference after resolving. One of the tokens it uses is missing.',
   'import-failed': 'A config file could not be imported, so its tokens were skipped.',
+  'config-packages-skipped': 'A config file requires packages that are not installed. They were read as empty; the theme itself was read.',
+  'compiled-css-skipped': 'A committed Tailwind build was skipped because its source is in the repo; reading both would count every token twice.',
   'phase-failed': 'Part of the scan failed. That part of the report is missing; the rest is complete.',
   'output-empty': 'This run found no tokens or components, but the last run did. That usually means the scan broke.',
   'category-mismatch': 'The value does not fit the category the token was filed under (for example a colour under Motion). Rename the token, or move it with overrides.category in the config.',

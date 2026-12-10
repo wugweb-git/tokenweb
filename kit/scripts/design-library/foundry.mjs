@@ -41,11 +41,26 @@ function rgbOf(c) {
   return null;
 }
 const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+// Alpha of a colour: rgba()/hsla()/oklch(... / a)/#rrggbbaa, or a Tailwind opacity modifier on the class (bg-accent/10).
+function alphaOf(c, cls) {
+  const m = String(cls || '').match(/\/(\d{1,3})(?=$|\])|\/\[(0?\.\d+|1|\d{1,3}%)\]$/);
+  if (m) return m[1] != null ? +m[1] / 100 : /%$/.test(m[2]) ? parseFloat(m[2]) / 100 : +m[2];
+  c = String(c || '').trim().toLowerCase(); let k;
+  if ((k = c.match(/^#[0-9a-f]{6}([0-9a-f]{2})$/))) return parseInt(k[1], 16) / 255;
+  if ((k = c.match(/^(?:rgb|hsl)a?\(([^)]*)\)$/))) { const p = k[1].split(/[\s,/]+/).filter(Boolean); if (p.length === 4) return /%$/.test(p[3]) ? parseFloat(p[3]) / 100 : +p[3]; return 1; }
+  if ((k = c.match(/\/\s*([\d.]+)(%?)\s*\)$/))) return k[2] ? +k[1] / 100 : +k[1];
+  return 1;
+}
+// Paint fg (with alpha) over bg; returns an rgb() string, or null when a colour can't be read.
+function over(top, a, under) { const x = rgbOf(top), y = rgbOf(under); if (!x || !y) return null; if (a >= 1) return top; return `rgb(${x.map((v, i) => Math.round(v * a + y[i] * (1 - a))).join(', ')})`; }
 export function contrast(a, b) { const x = rgbOf(a), y = rgbOf(b); if (!x || !y) return null; const [l1, l2] = [lum(x), lum(y)].sort((p, q) => q - p); return Math.round(((l1 + 0.05) / (l2 + 0.05)) * 100) / 100; }
 
 /* ---- component tokenisation ---- */
 export function tokenizeComponents(model, { bestFor }) {
-  const out = []; const contrastChecks = [];
+  const out = []; const contrastChecks = []; const contrastSkipped = [];
+  // The page colour see-through backgrounds sit on: the project's background token, else white.
+  const pageTok = model.tokens.list.find((t) => /^(--)?(color-)?background$/.test(t.name) && rgbOf(toCssColor(t.resolved?.default)));
+  const page = pageTok ? toCssColor(pageTok.resolved.default) : '#ffffff';
   const chainOf = new Map(model.tokens.list.map((t) => [t.name, t.chain]));
   const cssRefOf = (n) => (chainOf.get(n) || [n]).find((x) => x.startsWith('--')) || null;
   for (const c of model.components.list) {
@@ -75,7 +90,7 @@ export function tokenizeComponents(model, { bestFor }) {
         const key = name + '|' + (mode || '') + '|' + (rec.breakpoint || '');
         if (seen.has(key) && seen.get(key).status !== 'framework') continue; // CSS declarations win over Tailwind classes for the same slot
         seen.set(key, rec);
-        if (!mode && !rec.breakpoint) { const bs = (byState[`${variant || 'base'}|${st}`] ??= {}); bs[alias] ??= rec.resolved; }
+        if (!mode && !rec.breakpoint) { const bs = (byState[`${variant || 'base'}|${st}`] ??= {}); if (bs[alias] == null) { bs[alias] = rec.resolved; bs[alias + 'Alpha'] = alphaOf(rec.resolved, rec.source === 'tailwind' ? rec.value : ''); } }
       }
     }
     out.push(...seen.values());
@@ -83,16 +98,27 @@ export function tokenizeComponents(model, { bestFor }) {
     for (const [k, v] of Object.entries(byState)) {
       const [variant] = k.split('|');
       const d = byState[`${variant}|default`] || {}, bd = byState['base|default'] || {};
-      const fg = toCssColor(v.fg ?? d.fg ?? bd.fg), bg = toCssColor(v.bg ?? d.bg ?? bd.bg);
-      const ratio = contrast(fg, bg);
-      if (ratio != null) contrastChecks.push({ component: c.name, variant, state: k.split('|')[1], fg, bg, ratio, AA: ratio >= 4.5, AAlarge: ratio >= 3 });
+      const pick = (a) => (v[a] != null ? [v[a], v[a + 'Alpha']] : d[a] != null ? [d[a], d[a + 'Alpha']] : [bd[a], bd[a + 'Alpha']]);
+      const [fgRaw, fgA = 1] = pick('fg'), [bgRaw, bgA = 1] = pick('bg');
+      const fg = toCssColor(fgRaw), bg = toCssColor(bgRaw); if (!fg || !bg) continue;
+      // A see-through background shows the page behind it; a see-through text colour shows the background.
+      const bgSeen = bgA < 1 ? over(bg, bgA, page) : bg, fgSeen = bgSeen && fgA < 1 ? over(fg, fgA, bgSeen) : fg;
+      const state = k.split('|')[1];
+      // The same solid colour for text and background is almost always two different elements (an icon on a tinted
+      // circle); checking them as a pair would report 1:1. Say it was not checked instead of failing it.
+      if (fgA >= 1 && bgA >= 1 && rgbOf(fg) && String(rgbOf(fg)) === String(rgbOf(bg))) { contrastSkipped.push({ component: c.name, variant, state, fg, bg, reason: 'same colour for text and background; they are likely on different elements' }); continue; }
+      const ratio = contrast(fgSeen, bgSeen);
+      // A see-through background is painted over the page colour. When that gives about 1:1 (white text on a 10% white
+      // hover), the real surface under it is something else the scan can't see, such as a dark header: not checked.
+      if (ratio != null && bgA < 1 && ratio < 1.1) { contrastSkipped.push({ component: c.name, variant, state, fg, bg, bgAlpha: bgA, reason: 'see-through background; the surface under it is not known' }); continue; }
+      if (ratio != null) contrastChecks.push({ component: c.name, variant, state, fg, bg, ...(bgA < 1 ? { bgAlpha: bgA, bgSeen } : {}), ...(fgA < 1 ? { fgAlpha: fgA } : {}), ratio, AA: ratio >= 4.5, AAlarge: ratio >= 3 });
     }
     void firstVariant;
   }
   // how many components share each component-token's semantic ref (one-use layer-3 tokens are pruning candidates)
   const refUse = new Map(); for (const r of out) if (r.ref) refUse.set(r.ref, (refUse.get(r.ref) || 0) + 1);
   for (const r of out) if (r.ref) r.refUses = refUse.get(r.ref);
-  return { componentTokens: out, contrastChecks };
+  return { componentTokens: out, contrastChecks, contrastSkipped };
 }
 
 /* ---- exports ---- */

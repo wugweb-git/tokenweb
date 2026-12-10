@@ -1,9 +1,18 @@
 // Tolerant, dependency-free CSS / SCSS / Less parser.
 // Produces flat rules with their media / container / layer context, plus keyframes etc.
 
-export function stripComments(src, loose) {
-  let out = src.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
-  if (loose) out = out.replace(/(^|[^:'"(\\])\/\/[^\n]*/g, (m, p) => p);
+// Comments are blanked (newlines kept, so line numbers hold). Quoted strings are skipped, so "/*" inside a string
+// (for example @source './**/*.{ts,tsx}') is not a comment. unclosed: set to the line of a comment that never ends.
+export function stripComments(src, loose, onUnclosed) {
+  let out = '', i = 0; const n = src.length;
+  while (i < n) {
+    const c = src[i];
+    if (c === '\\') { out += src.slice(i, i + 2); i += 2; continue; }
+    if (c === '"' || c === "'") { let j = i + 1; while (j < n && src[j] !== c && src[j] !== '\n') j += src[j] === '\\' ? 2 : 1; out += src.slice(i, j + 1); i = j + 1; continue; }
+    if (c === '/' && src[i + 1] === '*') { const e = src.indexOf('*/', i + 2); const end = e < 0 ? n : e + 2; if (e < 0 && onUnclosed) onUnclosed(src.slice(0, i).split('\n').length); out += src.slice(i, end).replace(/[^\n]/g, ' '); i = end; continue; }
+    if (loose && c === '/' && src[i + 1] === '/' && !/[:(]/.test(src[i - 1] || '')) { let e = src.indexOf('\n', i); if (e < 0) e = n; out += ' '.repeat(e - i); i = e; continue; }
+    out += c; i++;
+  }
   return out;
 }
 
@@ -29,8 +38,7 @@ export function parseCSS(srcRaw, { loose = false } = {}) {
   { const re = loose ? /\/\*([\s\S]*?)\*\/|(?:^|[^:'"(\\])\/\/\/?([^\n]*)/g : /\/\*([\s\S]*?)\*\//g; let m;
     while ((m = re.exec(srcRaw))) { const text = (m[1] ?? m[2] ?? '').replace(/^\s*\*+\s?/gm, '').trim(); if (!text || text.length > 300) continue; const startLine = srcRaw.slice(0, m.index).split('\n').length; const endLine = startLine + (m[0].match(/\n/g) || []).length; docAt.set('end:' + endLine, text); docAt.set('start:' + startLine, text); } }
   const diags = [];
-  { const open = srcRaw.lastIndexOf('/*'); if (open >= 0 && srcRaw.indexOf('*/', open) < 0) diags.push({ code: 'css-unclosed-comment', line: srcRaw.slice(0, open).split('\n').length }); }
-  const src = stripComments(srcRaw, loose);
+  const src = stripComments(srcRaw, loose, (ln) => diags.push({ code: 'css-unclosed-comment', line: ln }));
   const n = src.length;
   let i = 0, line = 1;
 
@@ -46,6 +54,7 @@ export function parseCSS(srcRaw, { loose = false } = {}) {
         else if (c === '\n') line++;
         i++; continue;
       }
+      if (c === '\\') { buf += c; i++; if (i < n) { buf += src[i]; if (src[i] === '\n') line++; i++; } continue; }
       if (c === '"' || c === "'") { quote = c; buf += c; i++; continue; }
       if (c === '{' && src[i - 1] === '#') { // scss interpolation
         let d = 0;

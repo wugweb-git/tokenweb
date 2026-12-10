@@ -23,6 +23,7 @@ This branch (`design-library-kit` of `wugweb-git/tokenweb`) is the design-librar
 | `examples/` | Example config and docs, and `sample-project/` for the sample preview |
 | `.github/build-previews.sh` | Builds the two Pages previews from the code |
 | `.github/check-report.mjs` | Checks a built report: links reach real pages and anchors, no id repeated in a page, no skipped heading level |
+| `.github/check-tailwind-fixture.mjs` | Scans `.github/fixtures/tailwind-v4` and checks Tailwind v4 + shadcn patterns are read right |
 | `.github/kit-status.sh` | Prints the kit's live state from GitHub (release, CI, previews, open pull requests) |
 
 ## Check your work
@@ -32,6 +33,7 @@ node kit/scripts/design-library/test.mjs   # self-test, must pass
 bash partition/guard.sh HEAD                # partition guard
 .github/build-previews.sh /tmp/site         # both previews
 node .github/check-report.mjs /tmp/site/index.html /tmp/site/sample/index.html   # after building the previews
+node .github/check-tailwind-fixture.mjs     # Tailwind v4 + shadcn fixture, must pass
 bash .github/kit-status.sh                  # live state, for the Notion status section
 ```
 

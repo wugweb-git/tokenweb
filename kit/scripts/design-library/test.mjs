@@ -21,6 +21,8 @@ const CASES = [
   ['--blue-500', '#3b82f6', 'color.palette'], ['--color-primary', 'var(--blue-600)', 'color.action'], ['--color-text-muted', '#71717a', 'color.text'], ['--bg-surface', '#fff', 'color.background'],
   ['--border-subtle', '#e4e4e7', 'color.border'], ['--ring', '#2563eb', 'color.focus'], ['--danger', '#dc2626', 'color.status'], ['--chart-1', '#f97316', 'color.chart'], ['--shadow-color', '#0003', 'color.shadow'],
   ['--gradient-hero', 'linear-gradient(red, blue)', 'color.gradient'], ['--overlay', 'rgb(0 0 0 / .5)', 'color.overlay'],
+  // "timing-function" is an easing curve, not a duration
+  ['--default-transition-timing-function', 'cubic-bezier(.4, 0, .2, 1)', 'motion.easing'], ['--transition-timing-function', 'ease-in-out', 'motion.easing'], ['--default-transition-duration', '150ms', 'motion.duration'],
   // colour values must never land outside the colour collection, whatever the name says
   ['--motion-accent', '#ff0066', 'color.action'], ['--transition-color', '#123456', 'color.palette'], ['--duration-highlight', '#ffcc00', 'color.action'], ['--spacing-brand', '#e11d48', 'color.action'],
   ['--space-4', '16px', 'spacing.scale'], ['--card-padding', '24px', 'spacing.padding'], ['--padding-x-md', '12px', 'spacing.padding-x'], ['--padding-y-sm', '4px', 'spacing.padding-y'], ['--margin-top-lg', '32px', 'spacing.margin'],
@@ -92,5 +94,11 @@ eq('fingerprint keeps token', fingerprint({ code: 'x', token: '--a', message: 'm
   eq('md # -> h2', hs(mdToHtml('# A\n## B')), [2, 3]); eq('md ## first -> h2', hs(mdToHtml('## A\n### B\n## C')), [2, 3, 2]);
   eq('md ### only -> h2', hs(mdToHtml('### Do\ntext')), [2]); eq('md under an h2 -> h3', hs(mdToHtml('# A\n## B', 3)), [3, 4]);
   eq('md fenced # ignored', hs(mdToHtml('```\n# not a heading\n```\n### Real')), [2]); }
+// CSS reader: "/*" inside a string is not a comment; backslash escapes outside strings don't open strings or blocks
+{ const d = (css) => (parseCSS(css).diagnostics || []).map((x) => x.code);
+  eq('css /* in a string', d("@source './**/*.{ts,tsx}';\n:root{--a:1px}"), []);
+  eq('css real unclosed comment', d(':root{--a:1px}\n/* open'), ['css-unclosed-comment']);
+  eq('css escaped selectors', d(".\\@container\\/card{container:x / inline-size}\n.content-\\[\\'\\'\\]{--tw-content:''}\n.a\\:b\\(\\){c:d}"), []);
+  eq('css reads past escapes', parseCSS(".x\\'{a:b}\n:root{--z:2px}").map((r) => r.selector || r.name).filter(Boolean).length >= 2, true); }
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -235,7 +235,12 @@ function indexes(m) {
   const tokHref = (n) => (tokPage.has(n) ? 'tok-' + slug(n) : null);
   const tokPill = (n) => { const t = byName.get(n); const h = tokHref(n); const pv = t && (t.collection === 'color' || t.collection === 'radius') ? preview(t.category, t.resolved.default) : ''; return h ? `<a class="pill" href="#/${esc(h)}">${pv}${esc(n)}</a>` : `<span class="pill">${esc(n)}</span>`; };
   const dupes = new Set(m.components.list.filter((c) => c.name.includes('~')).map((c) => c.name.split('~')[0]));
-  const dn = (n) => { const c = compByName.get(n); const base = String(n).split('~')[0]; return c && dupes.has(base) ? `${base} · ${c.surface}` : base; };
+  // Same-named components get their kit after the name; when that still repeats (one Route per route file), the file
+  // name instead, then the file path, so no two menu items or headings read the same.
+  const bySurface = {}; for (const c of m.components.list) { const b = c.name.split('~')[0]; if (dupes.has(b)) { const k = `${b} · ${c.surface}`; bySurface[k] = (bySurface[k] || 0) + 1; } }
+  const stem = (f) => String(f || '').split('/').pop().replace(/\.[^.]+$/, '');
+  const byStem = {}; for (const c of m.components.list) { const b = c.name.split('~')[0]; if (bySurface[`${b} · ${c.surface}`] > 1) { const k = `${b} · ${stem(c.file)}`; byStem[k] = (byStem[k] || 0) + 1; } }
+  const dn = (n) => { const c = compByName.get(n); const base = String(n).split('~')[0]; if (!c || !dupes.has(base)) return base; const k = `${base} · ${c.surface}`; if (!(bySurface[k] > 1)) return k; const k2 = `${base} · ${stem(c.file)}`; return byStem[k2] > 1 ? `${base} · ${c.file}` : k2; };
   const compHref = (n) => 'cmp-' + slug(n);
   const compLink = (n) => (compByName.has(n) ? link(compHref(n), dn(n)) : esc(n));
   const GT = (cat) => { for (const c of m.taxonomy) for (const g of c.groups) if (g.category === cat) return `${c.title} › ${g.title}`; return cat === 'config.flag' ? 'Config flags' : cat || ''; };
@@ -399,6 +404,7 @@ function styleKindPage(m, X, kind) {
 function componentPage(m, X, c) {
   const ct = m.foundry.componentTokens.filter((t) => t.component === c.name);
   const cc = m.foundry.contrastChecks.filter((x) => x.component === c.name);
+  const ccSkip = (m.foundry.contrastSkipped || []).filter((x) => x.component === c.name);
   const d = c.docs || {};
   const states = [...new Set(ct.map((t) => t.state))].sort((a, b) => (a === 'default' ? -1 : b === 'default' ? 1 : a.localeCompare(b)));
   const variants = [...new Set(ct.map((t) => t.variant))].sort((a, b) => (a === 'base' ? -1 : b === 'base' ? 1 : a.localeCompare(b)));
@@ -414,7 +420,8 @@ function componentPage(m, X, c) {
     Object.keys(c.variants).length ? { type: 'h', text: 'Variants', id: 'variants' } : null,
     Object.keys(c.variants).length ? { type: 'table', columns: ['Axis', 'Options', 'Default', 'Found in'], rows: Object.entries(c.variants).map(([k, v]) => [`<b>${esc(k)}</b>`, chips(v.options), esc(c.defaults[k] || ''), esc(v.source)]) } : null,
     cc.length ? { type: 'h', text: 'Contrast', id: 'contrast' } : null,
-    cc.length ? { type: 'table', columns: ['Variant', 'State', 'Text on background', 'Ratio', 'WCAG'], rows: cc.map((x) => [esc(x.variant), esc(x.state), `<div class="cell">${preview('color', x.fg)}<span class="mono">${esc(x.fg)}</span> on ${preview('color', x.bg)}<span class="mono">${esc(x.bg)}</span></div>`, `<b>${x.ratio}:1</b>`, `<span class="${x.AA ? 'ok' : 'bad'}">${x.AA ? 'AA pass' : x.AAlarge ? 'large text only' : 'fail'}</span>`]) } : null,
+    cc.length ? { type: 'table', columns: ['Variant', 'State', 'Text on background', 'Ratio', 'WCAG'], rows: cc.map((x) => [esc(x.variant), esc(x.state), `<div class="cell">${preview('color', x.fg)}<span class="mono">${esc(x.fg)}${x.fgAlpha != null ? ` at ${Math.round(x.fgAlpha * 100)}%` : ''}</span> on ${preview('color', x.bgSeen || x.bg)}<span class="mono">${esc(x.bg)}${x.bgAlpha != null ? ` at ${Math.round(x.bgAlpha * 100)}% over the page` : ''}</span></div>`, `<b>${x.ratio}:1</b>`, `<span class="${x.AA ? 'ok' : 'bad'}">${x.AA ? 'AA pass' : x.AAlarge ? 'large text only' : 'fail'}</span>`]) } : null,
+    ccSkip.length ? { type: 'note', html: `Not checked: ${ccSkip.map((x) => `${esc(x.variant)} · ${esc(x.state)} (${x.bgAlpha != null ? `<span class="mono">${esc(x.fg)}</span> on a ${Math.round(x.bgAlpha * 100)}% see-through background: the surface under it isn't known` : `<span class="mono">${esc(x.fg)}</span> for both text and background: almost always two different elements`})`).join(', ')}. Neither is scored, so they don't show as 1:1 failures.` } : null,
     d.a11y ? { type: 'html', html: `<h2 id="a11y">Accessibility</h2>${md(d.a11y, 3)}` } : null,
     c.props.length ? { type: 'h', text: 'Props', id: 'props' } : null,
     c.props.length ? { type: 'table', columns: ['Prop', 'Type', 'Optional'], rows: c.props.map((p) => [`<span class="mono">${esc(p.name)}</span>`, `<span class="type">${esc(short(p.type, 80))}</span>`, p.optional ? 'yes' : '']) } : null,
@@ -541,7 +548,7 @@ function issuesPage(m, X) {
   const I = m.issues; const cov = I.coverage;
   const sec = (key, title, cols, rows, doc) => [{ type: 'h', text: title, count: rows.length, id: 'iss-' + slug(key) }, doc ? { type: 'note', text: doc } : null, rows.length ? { type: 'table', columns: cols, rows: rows.slice(0, 300), caption: title } : { type: 'html', html: '<p class="ok">None.</p>' }];
   return [
-    { type: 'note', html: cov.tokenized + cov.hardcoded ? `<b>${cov.percent}%</b> of style declarations use tokens (${cov.tokenized} use tokens, ${cov.hardcoded} hardcoded values).` : 'No style declarations were scanned yet, so there is no coverage to report.' },
+    { type: 'note', html: cov.tokenized + cov.hardcoded ? `<b>${cov.percent}%</b> of styles use tokens: ${cov.tokenized} use tokens, ${cov.hardcoded} hardcoded.${cov.classes ? ` Counted: ${cov.css.tokenized + cov.css.hardcoded} CSS declarations and ${cov.classes.tokenized + cov.classes.framework + cov.classes.arbitrary} Tailwind classes (${cov.classes.tokenized} on project tokens, ${cov.classes.framework} on Tailwind's own scale, ${cov.classes.arbitrary} arbitrary values such as <code>p-[13px]</code>).` : ''}` : 'No style declarations were scanned yet, so there is no coverage to report.' },
     { type: 'table', caption: 'Coverage by set', columns: ['Set', 'Use tokens', 'Hardcoded', 'Coverage'], rows: Object.entries(cov.byCollection || {}).map(([k, v]) => [setLink(m, k, k), `${v.tokenized}`, `${v.hardcoded}`, `<div class="cell"><div class="bar" aria-hidden="true"><i style="width:${v.percent}%"></i></div>${v.percent}%</div>`]) },
     ...sec('hardcoded', 'Hardcoded values in CSS', ['Where', 'Selector', 'Property', 'Value', 'Should come from', 'Use instead'], I.hardcoded.map((h) => [`<span class="dim">${esc(h.file)}:${h.line}</span>`, `<span class="mono">${esc(short(h.selector, 40))}</span>`, `<span class="mono">${esc(h.prop)}</span>`, `<div class="cell">${preview(h.expected || '', h.value)}<span class="mono">${esc(h.value)}</span></div>`, esc(X.GT(h.expected)), h.suggest ? X.tokPill(h.suggest) : '<span class="dim">no matching token</span>'])),
     ...sec('tokenCandidates', 'Token candidates', ['Value', 'Set', 'Times', 'Properties'], (I.tokenCandidates || []).map((x) => [`<div class="cell">${preview(x.category, x.value)}<span class="mono">${esc(x.value)}</span></div>`, esc(X.GT(x.category)), `${x.count}`, chips(x.props.slice(0, 6))]), 'Values hardcoded three or more times with no token.'),
@@ -571,7 +578,15 @@ export function renderHTML(m) {
   const item = (id, label, n, icon = '') => `<a href="#/${esc(id)}">${icon}<span>${esc(label)}</span>${n != null ? `<span class="cnt">${n}</span>` : ''}</a>`;
   const folder = (label, n, inner) => `<details class="fold"><summary>${ICON.folder}<span>${esc(label)}</span>${n != null ? `<span class="cnt">${n}</span>` : ''}</summary><div class="tree">${inner}</div></details>`;
   const section = (label, inner, open = true) => nav.push(`<details class="sec"${open ? ' open' : ''}><summary>${esc(label)}</summary>${inner}</details>`);
-  const tokenItems = (list) => list.filter((t) => X.tokPage.has(t.name)).slice(0, X.large ? 60 : 400).map((t) => (X.tokHref(t.name) ? item(X.tokHref(t.name), t.group.slice(2).join('/') || t.display) : '')).join('');
+  // Short labels drop the group words ("color/palette/brand/500" -> "brand/500"). Use the full name instead when the short
+  // one would lose the token's own last word ("sidebar" for sidebar-ring) or match another item in the same list.
+  const tokenItems = (list) => {
+    const shown = list.filter((t) => X.tokPage.has(t.name) && X.tokHref(t.name)).slice(0, X.large ? 60 : 400);
+    const last = (t) => t.display.split(/[-./]/).pop();
+    const short = shown.map((t) => { const s = t.group.slice(2).join('/') || t.display; return s.split(/[-./]/).pop() === last(t) ? s : t.display; });
+    const count = {}; short.forEach((s) => { count[s] = (count[s] || 0) + 1; });
+    return shown.map((t, i) => item(X.tokHref(t.name), count[short[i]] > 1 ? t.display : short[i])).join('');
+  };
 
   add('overview', 'Overview', '', overviewPage(m, X));
   const libDocs = m.docs.pages.filter((p) => p.group === 'Library');
