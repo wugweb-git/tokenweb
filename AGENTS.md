@@ -22,6 +22,7 @@ This branch (`design-library-kit` of `wugweb-git/tokenweb`) is the design-librar
 | `presets/` | Starting settings merged into a new config |
 | `examples/` | Example config and docs, and `sample-project/` for the sample preview |
 | `.github/build-previews.sh` | Builds the two Pages previews from the code |
+| `.github/check-report.mjs` | Checks a built report: links reach real pages and anchors, no id repeated in a page, no skipped heading level |
 | `.github/kit-status.sh` | Prints the kit's live state from GitHub (release, CI, previews, open pull requests) |
 
 ## Check your work
@@ -30,6 +31,7 @@ This branch (`design-library-kit` of `wugweb-git/tokenweb`) is the design-librar
 node kit/scripts/design-library/test.mjs   # self-test, must pass
 bash partition/guard.sh HEAD                # partition guard
 .github/build-previews.sh /tmp/site         # both previews
+node .github/check-report.mjs /tmp/site/index.html /tmp/site/sample/index.html   # after building the previews
 bash .github/kit-status.sh                  # live state, for the Notion status section
 ```
 

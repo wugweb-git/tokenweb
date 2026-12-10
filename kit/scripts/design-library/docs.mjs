@@ -52,13 +52,16 @@ const inline = (s) => escH(s)
   .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, a, u) => (/^(https?:|\.?\/|[\w-]+\.)/.test(u) ? `<img alt="${a}" src="${u}">` : m))
   .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, t, u) => (/^(https?:|#|\.?\/|[\w-]+)/.test(u) && !/^javascript:/i.test(u) ? `<a href="${u}">${t}</a>` : t))
   .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>');
-export function mdToHtml(md) {
+// top: the level the text's biggest heading becomes, so headings follow the page's own (h1 title, then h2) with no skipped level.
+export function mdToHtml(md, top = 2) {
   const lines = String(md || '').replace(/\r/g, '').split('\n'); const out = []; let i = 0;
+  let fence = false; const levels = lines.filter((l) => (/^```/.test(l) ? ((fence = !fence), false) : !fence && /^#{1,4}\s+\S/.test(l))).map((l) => l.match(/^#+/)[0].length);
+  const shift = levels.length ? top - Math.min(...levels) : top - 1;
   while (i < lines.length) {
     const l = lines[i];
     if (/^```/.test(l)) { const buf = []; i++; while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]); i++; out.push(`<pre><code>${escH(buf.join('\n'))}</code></pre>`); continue; }
     let m;
-    if ((m = l.match(/^(#{1,4})\s+(.+)$/))) { const n = Math.min(4, m[1].length + 1); out.push(`<h${n}>${inline(m[2])}</h${n}>`); i++; continue; }
+    if ((m = l.match(/^(#{1,4})\s+(.+)$/))) { const n = Math.max(2, Math.min(6, m[1].length + shift)); out.push(`<h${n}>${inline(m[2])}</h${n}>`); i++; continue; }
     if (/^\s*\|.*\|\s*$/.test(l) && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1] || '')) {
       const row = (r) => r.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
       const head = row(l); i += 2; const rows = []; while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(row(lines[i++]));

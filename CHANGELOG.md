@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.1.2
+
+Fixes from the template audit of both previews (sample: 103 pages, 998 links).
+
+- "On this page" links work: 277 of 326 pointed at a hidden copy on another page, because section ids repeat across pages and the page script looked them up in the whole document. It now looks inside the shown page (327 of 327 reach their section).
+- Links that landed on Overview now go where they say: colour ramp links used `#` instead of `/` (12 in the sample), and links to token sets with no tokens (4 in the sample, 2 in the empty template) are plain text now.
+- Phones: the search box was 4 px wide; it now has its own row. The menu took 447 of 812 px above every page; it is now behind a Menu button, closes when you pick a page and opens while you search.
+- With no styles scanned, the overview no longer says "100% of styles use tokens"; it says no styles were scanned yet.
+- Headings no longer skip a level: Markdown headings start at h2 on doc pages (h3 inside a section), and Do/Don't sit under a Usage heading.
+- Kit CI checks every built report for links to missing pages or anchors, ids repeated within a page, skipped heading levels and a coverage figure with nothing scanned (`.github/check-report.mjs`).
+
 ## 3.1.1
 
 - Fix: in action mode the "Commit outputs" step failed with a shell syntax error on the default branch (a comment swallowed the end of the line), so clean outputs weren't committed and Pages wasn't published. The scan itself ran. Kit CI now syntax-checks every shell step of the action and workflows, including steps that only run on a target repo's default branch.
