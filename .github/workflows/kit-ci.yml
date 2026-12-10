@@ -57,6 +57,15 @@ jobs:
           node -e 'const c=require("./design-library.config.json");process.exit(c.ignoreDirs.includes("android")&&!c.ignoreDirs.includes("ios")?0:1)'   # capacitor preset, only folders that exist
           node -e 'const s=require("./package.json").scripts;process.exit(/npx -y \S+ scan$/.test(s["design-library"])?0:1)'
           node "$GITHUB_WORKSPACE/setup.mjs" doctor --offline | tee /dev/stderr | grep -q 'runs as an action'
+          # A hook left by a copy-mode install still calls scripts/design-library/build-model.mjs: doctor flags it,
+          # setup --hook replaces only that block (the user's own lines stay), and a second run changes nothing.
+          printf '#!/bin/sh\necho mine-before\n# design-library: self-test when the scanner changes, quick strict scan when design files change\nfiles=$(git diff --cached --name-only)\nif echo "$files" | grep -q x; then node scripts/design-library/test.mjs || exit 1; fi\nif echo "$files" | grep -Eq y; then\n  node scripts/design-library/build-model.mjs --strict --quiet || exit 1\nfi\necho mine-after\n' > .git/hooks/pre-commit
+          node "$GITHUB_WORKSPACE/setup.mjs" doctor --offline | grep 'hook runs scripts/design-library/build-model.mjs' > /dev/null
+          node "$GITHUB_WORKSPACE/setup.mjs" . --update --mode action --hook --no-verify-pins | grep 'replaced the design-library check' > /dev/null
+          ! grep -q build-model .git/hooks/pre-commit && grep -q 'design-library-kit.tgz scan --strict --quiet' .git/hooks/pre-commit
+          grep -q mine-before .git/hooks/pre-commit && grep -q mine-after .git/hooks/pre-commit && sh -n .git/hooks/pre-commit
+          node "$GITHUB_WORKSPACE/setup.mjs" . --update --mode action --hook --no-verify-pins | grep 'already runs design-library' > /dev/null
+          node "$GITHUB_WORKSPACE/setup.mjs" doctor --offline | grep 'pre-commit hook installed' > /dev/null
       - name: Shell steps in the action and workflows parse (bash -n)
         # Steps that only run on a target repo's default branch never run here, so check that every one at least parses.
         run: |

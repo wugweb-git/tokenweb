@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * One-time setup in your repo. Changes nothing it does not list, never overwrites, and --dry-run shows the plan only.
+ * One-time setup in your repo. Changes nothing it does not list, never overwrites (except its own outdated hook
+ * block, see Hook below), and --dry-run shows the plan only.
  *
  *   node scripts/design-library/install.mjs            add npm scripts and .gitignore lines
  *   node scripts/design-library/install.mjs --hook     also add a pre-commit hook
@@ -11,6 +12,8 @@
  * npm scripts:  design-library · design-library:strict · design-library:test · design-library:baseline · design-library:restore · design-library:tune · design-library:doctor
  * Hook: when scanner files are staged, runs the self-test; when design files are staged, runs a quick strict scan
  *       (new errors only). Uses Husky if .husky/ exists, otherwise .git/hooks/pre-commit. Skip once with --no-verify.
+ *       A design-library block that still runs node scripts/design-library/build-model.mjs after the repo moved to
+ *       action mode (or lost that file) is replaced with the current one; the rest of the hook is kept.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -27,6 +30,14 @@ const pinnedPkg = /\/releases\/download\/dlk-v/.test(PKG); // a pinned repo's sc
 const run = (sub, extra = '') => `npx -y ${PKG} ${sub}${extra ? ' ' + extra : ''}${pinnedPkg ? ' --pinned' : ''}`;
 const changes = [], skipped = [];
 const write = (file, content, what) => { changes.push(what); if (!dry) fs.writeFileSync(file, content); };
+// A hook written by an older install that runs the scanner from the repo (`node <dir>/build-model.mjs`) is stale
+// when the repo now runs the kit as an action, or when that file is gone. Returns the path it calls, or null.
+function staleHook(text, root, action) {
+  if (!text.includes('design-library')) return null;
+  const m = text.match(/node\s+(\S*build-model\.mjs)/);
+  if (!m) return null;
+  return action || !fs.existsSync(path.resolve(root, m[1])) ? m[1] : null;
+}
 
 // 1. npm scripts
 const pkgFile = path.join(root, 'package.json');
@@ -107,8 +118,21 @@ fi
   let hooksDir = null;
   try { const p = execSync('git rev-parse --git-path hooks', { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); hooksDir = path.resolve(root, p); } catch { /* not a git repo */ }
   const target = fs.existsSync(husky) ? path.join(husky, 'pre-commit') : hooksDir ? path.join(hooksDir, 'pre-commit') : null;
+  const cur = target && fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null;
+  const st = cur != null ? staleHook(cur, root, ACTION) : null;
   if (!target) skipped.push('not a git repository (and no .husky/ folder), so no hook was added');
-  else if (fs.existsSync(target) && fs.readFileSync(target, 'utf8').includes('design-library')) skipped.push(`${path.relative(root, target)} already runs design-library`);
+  else if (st) {
+    // The hook's design-library block calls a scanner this repo does not use any more (copy mode → action mode).
+    // Replace just that block, from its "# design-library" line to the "fi" that closes the scan, and keep the rest.
+    const lines = cur.split('\n');
+    const from = lines.findIndex((l) => /^#\s*design-library\b/.test(l));
+    const call = lines.findIndex((l, i) => i > from && /node\s+\S*build-model\.mjs/.test(l));
+    const to = call < 0 ? -1 : lines.findIndex((l, i) => i > call && /^fi\s*$/.test(l));
+    const rel = path.relative(root, target);
+    if (from < 0 || to < 0) skipped.push(`${rel} calls ${st}, which this repo does not have. Replace its design-library lines with:\n${body.trimEnd().replace(/^/gm, '      ')}`);
+    else write(target, [...lines.slice(0, from), ...body.trimEnd().split('\n'), ...lines.slice(to + 1)].join('\n'), `${rel}: replaced the design-library check, which called ${st} (not in this repo)`);
+  }
+  else if (cur != null && cur.includes('design-library')) skipped.push(`${path.relative(root, target)} already runs design-library`);
   else if (fs.existsSync(target)) { changes.push(`${path.relative(root, target)}: appended the design-library check`); if (!dry) fs.appendFileSync(target, '\n' + body); }
   else { if (!dry) fs.mkdirSync(path.dirname(target), { recursive: true }); write(target, '#!/bin/sh\n' + body, `${path.relative(root, target)}: created`); if (!dry) fs.chmodSync(target, 0o755); }
 }

@@ -78,7 +78,9 @@ else {
   } else ok(`workflow runs on ${branches.join(', ') || '(no branch filter)'}`);
   const hooks = git('rev-parse --git-path hooks');
   const hook = hooks && read(path.relative(ROOT, path.resolve(ROOT, hooks, 'pre-commit')));
-  if (hook && hook.includes('design-library')) ok('pre-commit hook installed'); else warn('no pre-commit hook (optional).', ACTION ? `${SETUP_FIX} --hook` : 'node scripts/design-library/install.mjs --hook');
+  const hookCall = hook && hook.includes('design-library') && (hook.match(/node\s+(\S*build-model\.mjs)/) || [])[1];
+  if (hookCall && (ACTION || read(hookCall) == null)) warn(`pre-commit hook runs ${hookCall}, which this repo ${ACTION ? 'no longer uses (the kit runs as an action)' : 'does not have'}. Commits that touch design files fail, or the hook skips its check.`, ACTION ? `${SETUP_FIX} --hook` : 'node scripts/design-library/install.mjs --hook');
+  else if (hook && hook.includes('design-library')) ok('pre-commit hook installed'); else warn('no pre-commit hook (optional).', ACTION ? `${SETUP_FIX} --hook` : 'node scripts/design-library/install.mjs --hook');
   if (git('check-ignore -q .claude/skills/design-library/SKILL.md') !== null && !git('ls-files .claude/skills/design-library/SKILL.md')) warn('.claude/ is gitignored, so the skill file is not committed.', 'git add -f .claude/skills/design-library/SKILL.md');
   const staged = (git('diff --cached --name-only') || '').split('\n').filter((f) => /^design-library\/(?!.*baseline)/.test(f));
   if (staged.length) warn(`${staged.length} generated file${staged.length > 1 ? 's are' : ' is'} staged (design-library/). CI commits those itself.`, 'git restore --staged design-library/');
