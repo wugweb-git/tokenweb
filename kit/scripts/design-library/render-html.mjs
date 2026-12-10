@@ -49,7 +49,7 @@ header.top{position:sticky;top:0;z-index:5;height:56px;display:flex;align-items:
 header.top .logo{font-weight:700;font-size:16px;color:var(--ink);text-decoration:none;white-space:nowrap}header.top .logo small{font-weight:400;color:var(--mute);margin-left:6px}
 .search{display:flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:0 10px;height:36px;min-width:260px}.search input{border:0;background:transparent;color:var(--ink);font:inherit;width:100%;outline:none}
 .search kbd{font:11px var(--mono);color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 5px}.toplinks{margin-left:auto;display:flex;gap:18px;align-items:center}.toplinks a{color:var(--ink);text-decoration:none;font-weight:500}
-.theme{border:1px solid var(--line);background:var(--bg2);color:var(--ink);border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;cursor:pointer}
+.menu{display:none}.menu,.theme{border:1px solid var(--line);background:var(--bg2);color:var(--ink);border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;cursor:pointer}
 .layout{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:calc(100vh - 56px)}
 nav.side{position:sticky;top:56px;height:calc(100vh - 56px);overflow:auto;background:var(--bg2);border-right:1px solid var(--line);padding:16px 12px 60px}
 .sec{margin:0 0 10px;border-bottom:1px solid var(--line);padding-bottom:10px}.sec>summary,.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;border-radius:6px;padding:5px 8px}
@@ -93,7 +93,7 @@ button.pv-motion{flex:none;width:64px;height:16px;border-radius:8px;border:1px s
 .sev{font-size:11px;font-weight:700;text-transform:uppercase}.sev.error{color:var(--bad)}.sev.warning{color:var(--warn)}.sev.info{color:var(--mute)}.md{max-width:760px}.md pre{background:var(--bg2);border:1px solid var(--line);padding:12px;border-radius:8px;overflow:auto}.md pre code{background:none;color:inherit;padding:0}.md blockquote{border-left:3px solid var(--line);margin:0;padding:2px 14px;color:var(--mute)}.md img{max-width:100%}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 @media (max-width:1200px){.content{grid-template-columns:minmax(0,1fr)}aside.toc{display:none}}
-@media (max-width:860px){.layout{grid-template-columns:1fr}nav.side{position:static;height:auto;max-height:55vh}.content{padding:24px 16px 80px}.search{min-width:0;flex:1}.toplinks a{display:none}}
+@media (max-width:860px){header.top{height:auto;flex-wrap:wrap;gap:8px 12px;padding:10px 16px}.search{order:9;min-width:0;flex:1 1 100%}.menu{display:inline-block}.layout{grid-template-columns:1fr}nav.side{display:none;position:static;height:auto;max-height:70vh;border-right:0;border-bottom:1px solid var(--line)}body.menu-open nav.side{display:block}.content{padding:24px 16px 80px}.toplinks a{display:none}}
 `;
 
 const JS = `
@@ -108,10 +108,11 @@ pages.forEach(x=>{x.hidden=x!==p});links.forEach(a=>{const on=a.getAttribute('hr
 const l=links.find(a=>a.getAttribute('aria-current'));if(l){let d=l.closest('details');while(d){d.open=true;d=d.parentElement.closest('details')}}
 const hs=$$('h2[id]',p);toc.innerHTML=hs.length?'<b>On this page</b>'+hs.map(x=>'<a href="#/'+id+'/'+x.id+'">'+x.textContent.replace(/\\s\\d+$/,'')+'</a>').join(''):'';
 document.title=(p.dataset.title||'Design library')+' · Design library';
-if(anchor){const t=document.getElementById(anchor);if(t){t.scrollIntoView({block:'start'});t.setAttribute('tabindex','-1');t.focus({preventScroll:true})}}else{scrollTo(0,0);const h1=$('h1',p);if(h1&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest('nav.side')){h1.setAttribute('tabindex','-1');h1.focus({preventScroll:true})}}}
+if(anchor){const t=p.querySelector('[id="'+CSS.escape(anchor)+'"]');if(t){t.scrollIntoView({block:'start'});t.setAttribute('tabindex','-1');t.focus({preventScroll:true})}}else{scrollTo(0,0);const h1=$('h1',p);if(h1&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest('nav.side')){h1.setAttribute('tabindex','-1');h1.focus({preventScroll:true})}}}
 addEventListener('hashchange',go);go();
+const mb=$('#menu');function menu(o){document.body.classList.toggle('menu-open',o);mb.setAttribute('aria-expanded',o?'true':'false')}mb.onclick=()=>menu(!document.body.classList.contains('menu-open'));addEventListener('hashchange',()=>menu(false));
 const q=$('#q');addEventListener('keydown',e=>{if((e.key==='k'&&(e.metaKey||e.ctrlKey))||(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))){e.preventDefault();q.focus()}});
-q.oninput=()=>{const v=q.value.trim().toLowerCase().slice(0,80);$$('nav.side a').forEach(a=>{a.hidden=!!v&&!a.textContent.toLowerCase().includes(v)});$$('nav.side details').forEach(d=>{if(v)d.open=true});$('#qmsg').textContent=v?$$('nav.side a').filter(a=>!a.hidden).length+' menu items match':''};
+q.oninput=()=>{const v=q.value.trim().toLowerCase().slice(0,80);if(v)menu(true);$$('nav.side a').forEach(a=>{a.hidden=!!v&&!a.textContent.toLowerCase().includes(v)});$$('nav.side details').forEach(d=>{if(v)d.open=true});$('#qmsg').textContent=v?$$('nav.side a').filter(a=>!a.hidden).length+' menu items match':''};
 // grid filters: plain text, or key:value with key in tier, type, group, mode, kit, brand, status. Invalid keys are reported, not ignored.
 const KEYS=['tier','type','group','mode','kit','brand','status','category'];
 $$('[data-filter]').forEach(i=>{const t=document.getElementById(i.dataset.filter),msg=document.getElementById(i.id+'-msg');
@@ -134,7 +135,9 @@ const short = (s, n = 60) => { s = String(s ?? ''); return s.length > n ? s.slic
 const tier = (t) => `<span class="tier">${esc(t)}</span>`;
 const chips = (a, f = (x) => x) => (a || []).map((x) => `<span class="chip">${esc(f(x))}</span>`).join('');
 const link = (href, text) => `<a href="#/${esc(href)}">${esc(text)}</a>`;
-const md = (s) => (s ? `<div class="md">${mdToHtml(s)}</div>` : '');
+const md = (s, top = 2) => (s ? `<div class="md">${mdToHtml(s, top)}</div>` : '');
+// A token set only gets a page when it has tokens; otherwise name it without a link that would land on Overview.
+const setLink = (m, id, text) => (m.tokens.list.some((t) => t.collection === id) ? link('set-cat-' + id, text) : esc(text));
 const cssVal = (v) => String(v ?? '').replace(/[<>"{};]/g, '');
 const pxOf = (v) => { const m = String(v).trim().match(/^(-?[\d.]+)(px|rem|em|dp)?$/); return m ? +m[1] * (m[2] === 'rem' || m[2] === 'em' ? 16 : 1) : null; };
 const MODE_ORDER = (a, b) => { const r = (m) => (m === 'default' ? 0 : m === 'light' ? 1 : m === 'dark' ? 2 : m === 'high-contrast' ? 3 : m.startsWith('kit:') ? 5 : 4); return r(a) - r(b) || a.localeCompare(b); };
@@ -306,7 +309,7 @@ function overviewPage(m, X) {
   return [
     { type: 'note', html: `${esc(m.meta.git?.repo || m.meta.root)}${m.meta.git?.sha ? ` at <code>${esc(m.meta.git.sha.slice(0, 7))}</code>` : ''}${m.meta.git?.branch ? ` on ${esc(m.meta.git.branch)}` : ''}. Scanned ${m.meta.filesScanned} files on ${esc(String(m.meta.generated).slice(0, 16).replace('T', ' '))} UTC.` },
     m.docs.intro ? { type: 'md', text: m.docs.intro } : null,
-    { type: 'stats', items: [[s.tokens, 'tokens'], [s.byTier.primitive, 'primitives'], [s.byTier.semantic, 'semantic'], [s.byTier.component, 'component'], [s.components, 'components'], [s.componentTokens, 'component tokens'], [s.coverage + '%', 'of styles use tokens', s.coverage >= 80 ? 'ok' : s.coverage >= 50 ? 'warn' : 'bad'], [d.error ?? 0, 'validation errors', d.error ? 'bad' : 'ok']] },
+    { type: 'stats', items: [[s.tokens, 'tokens'], [s.byTier.primitive, 'primitives'], [s.byTier.semantic, 'semantic'], [s.byTier.component, 'component'], [s.components, 'components'], [s.componentTokens, 'component tokens'], m.issues.coverage.tokenized + m.issues.coverage.hardcoded ? [s.coverage + '%', 'of styles use tokens', s.coverage >= 80 ? 'ok' : s.coverage >= 50 ? 'warn' : 'bad'] : ['–', 'no styles scanned yet'], [d.error ?? 0, 'validation errors', d.error ? 'bad' : 'ok']] },
     { type: 'h', text: 'Token sets by category' },
     { type: 'table', columns: ['Set', 'Groups', 'Tokens', 'Primitive', 'Semantic', 'Component', 'Coverage in CSS'], rows: m.taxonomy.filter((c) => m.tokens.list.some((t) => t.collection === c.id)).map((c) => { const l = m.tokens.list.filter((t) => t.collection === c.id); const cv = m.issues.coverage.byCollection?.[c.id]; return [link('set-cat-' + c.id, c.title), `${new Set(l.map((t) => t.category)).size}`, `${l.length}`, `${l.filter((t) => t.tier === 'primitive').length}`, `${l.filter((t) => t.tier === 'semantic').length}`, `${l.filter((t) => t.tier === 'component').length}`, cv ? `<div class="cell"><div class="bar" aria-hidden="true"><i style="width:${cv.percent}%"></i></div>${cv.percent}%</div>` : '<span class="dim">—</span>']; }) },
     { type: 'h', text: 'Components by layer' },
@@ -332,7 +335,7 @@ ${C.cusp ? `<tr><td><b>Cusp</b><span class="type">OKLCH L / C</span></td><td>L $
 <tr><td><b>Warmth</b><span class="type">Number</span></td><td>${esc(C.warmth.label)} (${C.warmth.score}, from −1 cool to +1 warm)</td></tr>
 <tr><td><b>Contrast</b><span class="type">Ratio</span></td><td>${C.contrast.white}:1 on white · ${C.contrast.black}:1 on black${D ? ` · dark value ${D.contrast.white}:1 on white` : ''}</td></tr>
 <tr><td><b>Luminance</b><span class="type">Number</span></td><td>${C.luminance}</td></tr>
-${t.ramp ? `<tr><td><b>Ramp</b><span class="type">Step</span></td><td>${t.ramp.index} of ${t.ramp.of} in ${link('colour#ramp-' + slug(t.ramp.family), t.ramp.family)}</td></tr>` : ''}
+${t.ramp ? `<tr><td><b>Ramp</b><span class="type">Step</span></td><td>${t.ramp.index} of ${t.ramp.of} in ${link('colour/ramp-' + slug(t.ramp.family), t.ramp.family)}</td></tr>` : ''}
 </tbody></table>` : '';
   const why = t.classifiedBy || {};
   const WHY = { 'dtcg-type': 'its DTCG $type', namespace: 'its name prefix', 'string-content': 'its quoted value', 'palette-step': 'a hue name with a step number', 'name-rule': 'a word in its name', 'value-is-colour': 'its value is a colour and the name has no role', 'value-rule': 'the shape of its value', 'value-is-size': 'its value is a length and the name has no role', unclassified: 'no rule matched', override: 'an override in the config', 'tailwind-section': 'its Tailwind theme section', 'source-type': 'the type given in its source file' };
@@ -351,7 +354,7 @@ ${t.fallbacks?.length ? `<tr><td><b>Fallbacks</b><span class="type">var()</span>
 ${t.guide ? `<tr><td><b>Design guide</b><span class="type">Markdown</span></td><td>${esc(t.guide.value)} <span class="dim">(${esc(t.guide.file)}:${t.guide.line})</span></td></tr>` : ''}
 </tbody></table>` },
     { type: 'html', html: colour },
-    { type: 'html', html: `<h2 id="description">Description</h2>${t.description ? md(t.description) : '<p class="dim">No description yet. Add a comment above the declaration, or an entry under "tokens" in design-library.docs.json.</p>'}` },
+    { type: 'html', html: `<h2 id="description">Description</h2>${t.description ? md(t.description, 3) : '<p class="dim">No description yet. Add a comment above the declaration, or an entry under "tokens" in design-library.docs.json.</p>'}` },
     { type: 'html', html: usedBy },
     { type: 'html', html: `<details class="hist"><summary>Definitions · ${t.values.length} ${t.values.length === 1 ? 'value' : 'values'}</summary><div>${table(['Mode', 'Breakpoint', 'Scope', 'Value', 'Source'], t.values.map((v) => [esc(modeLabel(v.mode)), esc(v.bp || '—'), `<span class="mono">${esc(short(v.scope, 40))}</span>`, `<span class="mono">${esc(v.value)}</span>`, `<span class="dim">${esc(v.file)}:${v.line}${v.source ? ' · ' + esc(v.source) : ''}</span>`]))}</div></details>` },
   ];
@@ -405,14 +408,14 @@ function componentPage(m, X, c) {
   return [
     { type: 'html', html: `<p>${chips([`layer: ${c.layer}${c.layerSource !== 'path' ? ' (inferred)' : ''}`, `kit: ${c.surface}`, d.status ? `status: ${d.status}` : null].filter(Boolean))} <span class="dim mono">${esc(c.file)}</span></p>` },
     d.description ? { type: 'md', text: d.description } : null,
-    d.do?.length || d.dont?.length ? { type: 'html', html: `<div class="cards"><div class="card"><h3>Do</h3><ul class="do">${(d.do || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div><div class="card"><h3>Don't</h3><ul class="dont">${(d.dont || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></div>` } : null,
+    d.do?.length || d.dont?.length ? { type: 'html', html: `<h2 id="usage">Usage</h2><div class="cards"><div class="card"><h3>Do</h3><ul class="do">${(d.do || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div><div class="card"><h3>Don't</h3><ul class="dont">${(d.dont || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></div>` } : null,
     { type: 'h', text: 'Property × state', count: ct.length ? `${ct.length}` : '', id: 'states' },
     grid.length ? { type: 'table', columns: ['Property', ...states], rows: grid, caption: `${c.name} tokens by property and state` } : { type: 'note', text: 'No CSS or Tailwind styles were found for this component.' },
     Object.keys(c.variants).length ? { type: 'h', text: 'Variants', id: 'variants' } : null,
     Object.keys(c.variants).length ? { type: 'table', columns: ['Axis', 'Options', 'Default', 'Found in'], rows: Object.entries(c.variants).map(([k, v]) => [`<b>${esc(k)}</b>`, chips(v.options), esc(c.defaults[k] || ''), esc(v.source)]) } : null,
     cc.length ? { type: 'h', text: 'Contrast', id: 'contrast' } : null,
     cc.length ? { type: 'table', columns: ['Variant', 'State', 'Text on background', 'Ratio', 'WCAG'], rows: cc.map((x) => [esc(x.variant), esc(x.state), `<div class="cell">${preview('color', x.fg)}<span class="mono">${esc(x.fg)}</span> on ${preview('color', x.bg)}<span class="mono">${esc(x.bg)}</span></div>`, `<b>${x.ratio}:1</b>`, `<span class="${x.AA ? 'ok' : 'bad'}">${x.AA ? 'AA pass' : x.AAlarge ? 'large text only' : 'fail'}</span>`]) } : null,
-    d.a11y ? { type: 'html', html: `<h2 id="a11y">Accessibility</h2>${md(d.a11y)}` } : null,
+    d.a11y ? { type: 'html', html: `<h2 id="a11y">Accessibility</h2>${md(d.a11y, 3)}` } : null,
     c.props.length ? { type: 'h', text: 'Props', id: 'props' } : null,
     c.props.length ? { type: 'table', columns: ['Prop', 'Type', 'Optional'], rows: c.props.map((p) => [`<span class="mono">${esc(p.name)}</span>`, `<span class="type">${esc(short(p.type, 80))}</span>`, p.optional ? 'yes' : '']) } : null,
     { type: 'h', text: 'Relationships', id: 'relationships' },
@@ -433,7 +436,7 @@ function iconsLibraryPage(m, X) {
   const I = m.icons || {}; const S = I.summary || {};
   const card = (s) => `<div class="card" style="padding:14px;text-align:center"><div style="color:var(--ink);display:flex;justify-content:center;align-items:center;height:56px">${s.svg ? s.svg.replace('<svg', '<svg width="40" height="40"') : '<span class="dim">not shown</span>'}</div><div class="mono" style="font-size:12.5px;margin-top:8px">${esc(s.name)}</div><div class="dim" style="font-size:12px">${esc(s.size || '')}${s.strokeWidth ? ' · stroke ' + esc(s.strokeWidth) : ''} · ${esc(s.style)}${s.themeable ? '' : ' · <span class="warn">fixed colours</span>'}</div><div class="dim mono" style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(s.file)}">${esc(s.file)}</div></div>`;
   return [
-    { type: 'note', html: 'Icon libraries the code imports, every SVG file and sprite in the repo (drawn after removing anything unsafe), and icon fonts. Icon tokens are in ' + link('set-cat-icon', 'Token sets › Icons') + '.' },
+    { type: 'note', html: 'Icon libraries the code imports, every SVG file and sprite in the repo (drawn after removing anything unsafe), and icon fonts. Icon tokens are in ' + setLink(m, 'icon', 'Token sets › Icons') + (m.tokens.list.some((t) => t.collection === 'icon') ? '' : ' (none yet)') + '.' },
     { type: 'stats', items: [[S.libraries ?? 0, 'libraries'], [S.iconsUsed ?? 0, 'library icons used'], [S.svgFiles ?? 0, 'SVG files'], [(I.iconFonts || []).length, 'icon fonts']] },
     { type: 'h', text: 'Libraries', count: (I.libraries || []).length, id: 'libraries' },
     { type: 'table', caption: 'Icon libraries', columns: ['Library', 'Icons used', 'Components', 'Sizes used'], rows: (I.libraries || []).map((L) => [`<b>${esc(L.lib)}</b>${L.installedOnly ? `<div class="dim" style="font-size:12px">installed ${esc(L.version || '')}, not imported in a component</div>` : ''}`, L.icons.slice(0, 40).map((e) => `<span class="pill">${esc(e.icon)} <span class="dim">×${e.uses}</span></span>`).join('') + (L.icons.length > 40 ? ` <span class="dim">+${L.icons.length - 40}</span>` : ''), L.components.map(X.compLink).join(', '), esc([...new Set(L.icons.flatMap((e) => e.sizes))].sort((a, b) => a - b).map((x) => x + 'px').join(', ') || '—')]) },
@@ -497,7 +500,7 @@ function motionPage(m, X) {
   const mo = m.motion;
   const kf = mo.keyframes.map((k, j) => `<style>@keyframes dlk${j}{${k.frames.map((f) => `${cssVal(f.stop)}{${f.decls.map((d) => `${cssVal(d.prop)}:${cssVal(d.value)}`).join(';')}}`).join('')}}</style>`).join('');
   const trow = (x) => [`<span class="mono">${esc(short(x.selector, 50))}</span>`, `<span class="mono">${esc(x.prop)}</span>`, `<span class="mono">${esc(short(x.value, 60))}</span>`, x.tokens.map(X.tokPill).join('') || '<span class="warn">hardcoded</span>', `<span class="dim">${esc(x.file)}:${x.line}</span>`];
-  return [{ type: 'note', html: `Where motion is applied. Motion tokens are in ${link('set-cat-motion', 'Token sets › Motion')}.` }, { type: 'html', html: kf },
+  return [{ type: 'note', html: `Where motion is applied. Motion tokens are in ${setLink(m, 'motion', 'Token sets › Motion')}${m.tokens.list.some((t) => t.collection === 'motion') ? '' : ' (none yet)'}.` }, { type: 'html', html: kf },
     { type: 'h', text: 'Keyframes', count: mo.keyframes.length, id: 'keyframes' }, { type: 'table', columns: ['Play', 'Name', 'Frames', 'Source'], rows: mo.keyframes.map((k, j) => [`<button type="button" class="kf" data-anim="dlk${j} 1.2s ease 1" aria-label="Play ${esc(k.name)}"></button>`, `<b class="mono">${esc(k.name)}</b>`, `<span class="mono dim">${k.frames.map((f) => `${esc(f.stop)} { ${esc(f.decls.map((d) => `${d.prop}: ${d.value}`).join('; '))} }`).join('<br>')}</span>`, `<span class="dim">${esc(k.file)}:${k.line}</span>`]) },
     { type: 'h', text: 'Transitions', count: mo.transitions.length, id: 'transitions' }, { type: 'table', filter: 'Filter…', columns: ['Selector', 'Property', 'Value', 'Tokens', 'Source'], rows: mo.transitions.map(trow) },
     { type: 'h', text: 'Animations', count: mo.animations.length, id: 'animations' }, { type: 'table', columns: ['Selector', 'Property', 'Value', 'Tokens', 'Source'], rows: mo.animations.map(trow) },
@@ -538,8 +541,8 @@ function issuesPage(m, X) {
   const I = m.issues; const cov = I.coverage;
   const sec = (key, title, cols, rows, doc) => [{ type: 'h', text: title, count: rows.length, id: 'iss-' + slug(key) }, doc ? { type: 'note', text: doc } : null, rows.length ? { type: 'table', columns: cols, rows: rows.slice(0, 300), caption: title } : { type: 'html', html: '<p class="ok">None.</p>' }];
   return [
-    { type: 'note', html: `<b>${cov.percent}%</b> of style declarations use tokens (${cov.tokenized} use tokens, ${cov.hardcoded} hardcoded values).` },
-    { type: 'table', caption: 'Coverage by set', columns: ['Set', 'Use tokens', 'Hardcoded', 'Coverage'], rows: Object.entries(cov.byCollection || {}).map(([k, v]) => [link('set-cat-' + k, k), `${v.tokenized}`, `${v.hardcoded}`, `<div class="cell"><div class="bar" aria-hidden="true"><i style="width:${v.percent}%"></i></div>${v.percent}%</div>`]) },
+    { type: 'note', html: cov.tokenized + cov.hardcoded ? `<b>${cov.percent}%</b> of style declarations use tokens (${cov.tokenized} use tokens, ${cov.hardcoded} hardcoded values).` : 'No style declarations were scanned yet, so there is no coverage to report.' },
+    { type: 'table', caption: 'Coverage by set', columns: ['Set', 'Use tokens', 'Hardcoded', 'Coverage'], rows: Object.entries(cov.byCollection || {}).map(([k, v]) => [setLink(m, k, k), `${v.tokenized}`, `${v.hardcoded}`, `<div class="cell"><div class="bar" aria-hidden="true"><i style="width:${v.percent}%"></i></div>${v.percent}%</div>`]) },
     ...sec('hardcoded', 'Hardcoded values in CSS', ['Where', 'Selector', 'Property', 'Value', 'Should come from', 'Use instead'], I.hardcoded.map((h) => [`<span class="dim">${esc(h.file)}:${h.line}</span>`, `<span class="mono">${esc(short(h.selector, 40))}</span>`, `<span class="mono">${esc(h.prop)}</span>`, `<div class="cell">${preview(h.expected || '', h.value)}<span class="mono">${esc(h.value)}</span></div>`, esc(X.GT(h.expected)), h.suggest ? X.tokPill(h.suggest) : '<span class="dim">no matching token</span>'])),
     ...sec('tokenCandidates', 'Token candidates', ['Value', 'Set', 'Times', 'Properties'], (I.tokenCandidates || []).map((x) => [`<div class="cell">${preview(x.category, x.value)}<span class="mono">${esc(x.value)}</span></div>`, esc(X.GT(x.category)), `${x.count}`, chips(x.props.slice(0, 6))]), 'Values hardcoded three or more times with no token.'),
     ...sec('contrastFailures', 'Contrast below WCAG AA', ['Component', 'Variant · state', 'Colours', 'Ratio'], (I.contrastFailures || []).map((x) => [X.compLink(x.component), `${esc(x.variant)} · ${esc(x.state)}`, `<div class="cell">${preview('color', x.fg)}${esc(x.fg)} on ${preview('color', x.bg)}${esc(x.bg)}</div>`, `<b class="bad">${x.ratio}:1</b>`])),
@@ -631,10 +634,10 @@ export function renderHTML(m) {
     return `<section class="page${p.prose ? ' prose' : ''}" id="p-${esc(p.id)}" data-title="${esc(p.title)}" aria-labelledby="h-${esc(p.id)}" hidden>${p.crumb ? `<p class="crumb">${esc(p.crumb)}</p>` : ''}<h1 id="h-${esc(p.id)}">${esc(p.title)}</h1>${body}</section>`; };
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Design library · ${esc(m.meta.root)}</title><style>${CSS}</style></head>
 <body><a class="skip" href="#main">Skip to content</a>
-<header class="top"><a class="logo" href="#/overview">Design library<small>${esc(m.meta.root)}</small></a>
+<header class="top"><a class="logo" href="#/overview">Design library<small>${esc(m.meta.root)}</small></a><button type="button" class="menu" id="menu" aria-controls="side" aria-expanded="false">Menu</button>
 <div class="search" role="search"><label for="q" class="sr">Search the menu</label><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5l3 3" stroke="currentColor" stroke-width="1.5"/></svg><input id="q" type="search" maxlength="80" placeholder="Search" autocomplete="off" aria-describedby="qmsg"><kbd aria-hidden="true">/</kbd></div><span id="qmsg" class="sr" aria-live="polite"></span>
 <div class="toplinks"><a href="#/validation">Validation</a><a href="#/exports">Exports</a><button type="button" class="theme" id="theme">Dark theme</button></div></header>
-<div class="layout"><nav class="side" aria-label="Library">${nav.join('')}</nav>
+<div class="layout"><nav class="side" id="side" aria-label="Library">${nav.join('')}</nav>
 <div class="content"><main id="main" tabindex="-1">${pages.map(renderPage).join('\n')}</main><aside class="toc" aria-label="On this page"></aside></div></div>
 <script>${JS}</script></body></html>`;
 }

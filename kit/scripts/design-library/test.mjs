@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { sanitizeSvg, iconUsage } from './icons.mjs';
+import { mdToHtml } from './docs.mjs';
 
 let fail = 0, pass = 0;
 const eq = (label, got, want) => { if (JSON.stringify(got) === JSON.stringify(want)) pass++; else { fail++; console.error(`FAIL ${label}\n  got:  ${JSON.stringify(got)}\n  want: ${JSON.stringify(want)}`); } };
@@ -86,5 +87,10 @@ eq('fingerprint keeps token', fingerprint({ code: 'x', token: '--a', message: 'm
   const c2 = openCache(dir); eq('cache hit', c2.memo('k', '1', () => { calls++; return { v: 2 }; }), { v: 1 }); eq('cache calls', calls, 1);
   fs.writeFileSync(path.join(dir, 'scan-cache.json'), '{broken'); const c3 = openCache(dir); eq('corrupt cache ignored', c3.memo('k', '1', () => ({ v: 3 })), { v: 3 });
   const off = openCache(dir, false); eq('cache off', off.memo('k', '1', () => ({ v: 4 })), { v: 4 }); fs.rmSync(dir, { recursive: true, force: true }); }
+// markdown headings follow the page: the biggest heading becomes h2 (or the level asked for), and levels never skip
+{ const hs = (h) => [...h.matchAll(/<h(\d)>/g)].map((x) => +x[1]);
+  eq('md # -> h2', hs(mdToHtml('# A\n## B')), [2, 3]); eq('md ## first -> h2', hs(mdToHtml('## A\n### B\n## C')), [2, 3, 2]);
+  eq('md ### only -> h2', hs(mdToHtml('### Do\ntext')), [2]); eq('md under an h2 -> h3', hs(mdToHtml('# A\n## B', 3)), [3, 4]);
+  eq('md fenced # ignored', hs(mdToHtml('```\n# not a heading\n```\n### Real')), [2]); }
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
