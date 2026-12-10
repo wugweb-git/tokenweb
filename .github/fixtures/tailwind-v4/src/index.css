@@ -1,0 +1,9 @@
+/*! tailwindcss v4.1.12 | MIT License | https://tailwindcss.com */
+@layer theme {
+  :root, :host {
+    --radius-sm: var(--radius-sm);
+    --text-lg: 1.25rem;
+    --color-blue-500: oklch(62.3% 0.214 259.815);
+  }
+}
+:root { --text-lg: 1.125rem; --radius-sm: 0.25rem; }

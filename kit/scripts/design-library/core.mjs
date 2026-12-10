@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
 import { parseCSS, flatten, splitTop } from './parse-css.mjs';
 import {
   uniq, kebab, pascal, isColor, toCssColor, isRawHsl, COLOR_LITERAL_RE, refsOf, widthsFromMedia,
@@ -139,7 +140,14 @@ function ingestCss(text, file, lineOffset, loose) {
     rules.push(...r.rules); keyframes.push(...r.keyframes); fontFaces.push(...r.fontFaces); atProps.push(...r.atProps); topVars.push(...r.topVars);
   } catch (e) { report('error', 'phase-failed', `CSS ${file}: ${e.message}`, { file }); }
 }
-const cssFiles = files.filter((f) => CSS_EXT.has(f.ext));
+// A committed Tailwind build (it starts with the "/*! tailwindcss v…" banner) repeats the theme and adds Tailwind's
+// defaults, so reading it next to the real source reports every token twice and with conflicting values. It is skipped
+// when the repo has other CSS or a Tailwind config to read; on its own it is still read, as the only source there is.
+const isCompiledTw = (f) => CSS_EXT.has(f.ext) && /^(?:\s|@import\s+(?:url\((?:"[^"]*"|'[^']*'|[^)]*)\)|"[^"]*"|'[^']*')[^;]*;)*\/\*!\s*tailwindcss v\d/.test(txt(f).slice(0, 4000));
+const compiledCss = files.filter(isCompiledTw);
+const sourceCss = files.filter((f) => CSS_EXT.has(f.ext) && !compiledCss.includes(f));
+const cssFiles = sourceCss.length || files.some((f) => /^tailwind\.config\./.test(f.base)) ? sourceCss : files.filter((f) => CSS_EXT.has(f.ext));
+for (const f of compiledCss) if (!cssFiles.includes(f)) report('info', 'compiled-css-skipped', `${f.rel} is a Tailwind build (it starts with the tailwindcss banner), so its tokens are read from the source instead. To read it anyway, remove it from git or list the source in ignorePaths.`, { file: f.rel });
 for (const f of cssFiles) ingestCss(txt(f), f.rel, 0, f.ext === '.scss' || f.ext === '.less');
 for (const f of files.filter((x) => SFC_EXT.has(x.ext))) {
   const t = txt(f);
@@ -163,13 +171,21 @@ function addToken({ name, kind, value, mode = 'default', bp = null, scope = 'glo
 }
 const widthQuery = (media) => { const w = media.filter((m) => /width/.test(m)); return w.length ? w.join(' and ') : null; };
 
+const selfRefs = [];
+const isSelfRef = (d) => new RegExp('^var\\(\\s*' + d.prop.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*(,[^)]*)?\\)$').test(d.value.trim());
 for (const r of rules) {
   const global = r.selectors.every(isGlobalScope);
   for (const d of r.decls) {
     if (!d.prop.startsWith('--') || d.prop.startsWith('--tw-')) continue;
+    if (isSelfRef(d)) { selfRefs.push({ r, d }); continue; }
     const kitSel = surfaceOfSelector(r.selector); const md0 = modeOf(r.selector, r.media);
     addToken({ name: d.prop, kind: 'css-var', value: d.value, description: d.doc || null, mode: kitSel && md0 === 'default' ? `kit:${kitSel}` : md0, bp: widthQuery(r.media), scope: global ? 'global' : r.selector, file: r.file, line: d.line, surface: surfaceOfSelector(r.selector) });
   }
+}
+for (const { r, d } of selfRefs) {
+  const t = tokens.get(d.prop);
+  if (t) { (t.exposedIn ??= []).push({ file: r.file, line: d.line, theme: !!r.theme }); continue; }
+  addToken({ name: d.prop, kind: 'css-var', value: d.value, description: d.doc || null, mode: modeOf(r.selector, r.media), bp: widthQuery(r.media), scope: r.selectors.every(isGlobalScope) ? 'global' : r.selector, file: r.file, line: d.line });
 }
 for (const d of topVars) {
   const kind = d.prop[0] === '$' ? 'scss-var' : 'less-var';
@@ -255,7 +271,7 @@ const TW_SECTION = { // tailwind theme key -> default category (refined by name 
 };
 function flattenTheme(sectionKey, obj, p, file, kind) {
   const cat = TW_SECTION[sectionKey];
-  if (obj == null || typeof obj === 'function') return;
+  if (obj == null || typeof obj === 'function' || typeof obj === 'boolean') return; // options such as container.center: true are settings, not tokens
   if (Array.isArray(obj)) {
     let v = obj.join(', ');
     let desc = null;
@@ -266,9 +282,26 @@ function flattenTheme(sectionKey, obj, p, file, kind) {
   if (typeof obj === 'object') { for (const [k, v] of Object.entries(obj)) flattenTheme(sectionKey, v, [...p, k], file, kind); return; }
   addToken({ name: p.join('.'), kind, value: obj, file, line: 1, category: cat, tw: { section: sectionKey, key: p.slice(2).filter((x) => x !== 'DEFAULT').join('-') } });
 }
+// A package the scan can't load (not installed) stands in as an empty, callable, iterable stub: configs mostly
+// require plugins, which don't change the theme. Returns the stubbed names so the report can say what was skipped.
+const stubbed = new Set();
+function stub(name) { stubbed.add(name); const f = function () { return p; }; const p = new Proxy(f, { get: (_, k) => (k === Symbol.iterator ? function* () {} : k === Symbol.toPrimitive ? () => '' : k === 'default' || k === '__esModule' ? p : p), apply: () => p }); return p; }
 async function importConfig(f) {
-  try { const m = await import(pathToFileURL(f.abs).href + '?t=' + Date.now()); return m.default ?? m; }
-  catch (e) { report('warning', 'import-failed', `${f.rel}: ${e.code || e.message.split('\n')[0]}. Run npm ci before the scan, or use Node >= 22 for .ts configs.`, { file: f.rel }); return null; }
+  const url = pathToFileURL(f.abs).href + '?t=' + Date.now();
+  try { const m = await import(url); return m.default ?? m; }
+  catch (e) {
+    // ES-module configs that still call require(): give them one, as Tailwind's own loader does, then try again.
+    if (/require is not defined|module is not defined|__dirname is not defined/.test(e.message)) {
+      const real = createRequire(f.abs); const saved = { require: globalThis.require, module: globalThis.module, __dirname: globalThis.__dirname, __filename: globalThis.__filename };
+      Object.assign(globalThis, { require: (id) => { try { return real(id); } catch { return stub(id); } }, module: { exports: {} }, __dirname: path.dirname(f.abs), __filename: f.abs });
+      try { const m = await import(url + '&cjs'); const c = m.default ?? (Object.keys(globalThis.module.exports).length ? globalThis.module.exports : m);
+        if (stubbed.size) report('info', 'config-packages-skipped', `${f.rel}: ${[...stubbed].join(', ')} not installed, so read as empty (plugins only; the theme is read). Run npm ci before the scan to include them.`, { file: f.rel });
+        return c; }
+      catch (e2) { e = e2; }
+      finally { for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete globalThis[k]; else globalThis[k] = v; } }
+    }
+    report('warning', 'import-failed', `${f.rel}: ${e.code || e.message.split('\n')[0]}. Run npm ci before the scan, or use Node >= 22 for .ts configs.`, { file: f.rel }); return null;
+  }
 }
 const twConfigFile = files.find((f) => /^tailwind\.config\.(js|cjs|mjs|ts)$/.test(f.base));
 let twConfigLoaded = false;
@@ -353,7 +386,12 @@ for (const f of files.filter((x) => ['.tsx', '.jsx', '.vue', '.svelte', '.astro'
 const compByExport = new Map();
 for (const c of comps) { compByExport.set(c.name, c); for (const p of c.parts) if (!compByExport.has(p)) compByExport.set(p, c); }
 // disambiguate duplicate names
-{ const seen = new Map(); for (const c of comps) { const n = seen.get(c.name) || 0; seen.set(c.name, n + 1); if (n) c.name = `${c.name}~${c.surface !== 'shared' ? c.surface : path.basename(path.dirname(c.file))}`; } }
+// Same-named components get a suffix: their kit, else their folder. When that is taken too (a router with one "Route"
+// export per file in one folder), the file name, then a number, so every component keeps its own name and page.
+{ const taken = new Set(); for (const c of comps) { if (!taken.has(c.name)) { taken.add(c.name); continue; }
+  const base = c.name; const tries = [c.surface !== 'shared' ? c.surface : path.basename(path.dirname(c.file)), path.basename(c.file).replace(/\.[^.]+$/, '')];
+  let name = tries.map((x) => `${base}~${x}`).find((x) => !taken.has(x)); for (let i = 2; !name; i++) if (!taken.has(`${base}~${tries[1]}-${i}`)) name = `${base}~${tries[1]}-${i}`;
+  c.name = name; taken.add(name); } }
 
 /* ---- uses / composition (also feeds layer inference) ---- */
 for (const c of comps) {
@@ -622,6 +660,19 @@ function resolveTwUtilProject(u) {
   if ((m = u.match(/^(p[xytrbl]?|m[xytrbl]?|gap(?:-[xy])?|space-[xy]|inset(?:-[xy])?|w|h|size)-(.+)$/)) && (t = twLookup.spacing.get(m[2]))) return { kind: 'spacing', prop: m[1], token: t };
   return null;
 }
+// Token coverage of Tailwind classes, so repos styled with classes aren't judged on their few CSS lines only.
+// A class on a project token or on Tailwind's own scale uses the system; an arbitrary value (p-[13px], bg-[#fff]) doesn't.
+const twCov = { tokenized: 0, framework: 0, arbitrary: 0, byCollection: {} };
+const TW_ARB_COL = [[/^(bg|text|border|ring|outline|fill|stroke|from|via|to|divide|accent|caret|decoration|shadow)-\[(#|rgb|hsl|oklch|color)/, 'color'], [/^(p[xytrbse]?|m[xytrbse]?|gap(-[xy])?|space-[xy]|inset(-[xy])?|top|left|right|bottom)-\[/, 'spacing'], [/^(w|h|size|min-w|min-h|max-w|max-h)-\[/, 'sizing'], [/^rounded(-\w+)?-\[/, 'radius'], [/^text-\[/, 'typography'], [/^(leading|tracking|font)-\[/, 'typography'], [/^(shadow|drop-shadow)-\[/, 'elevation'], [/^(duration|ease|delay)-\[/, 'motion'], [/^z-\[/, 'layout']];
+function twCoverage(util, res) {
+  const u = util.replace(/^!|^-/, ''); let col = null, kind = null;
+  const arb = u.match(/-\[([^\]]+)\]$/);
+  if (arb && !/^(var\(|--)/.test(arb[1])) { kind = 'arbitrary'; col = (TW_ARB_COL.find(([re]) => re.test(u)) || [, null])[1]; if (!col) return; }
+  else if (res?.token) { kind = 'tokenized'; col = collectionOf(tokens.get(res.token)?.category || res.category || '') || null; }
+  else if (res?.framework) { kind = 'framework'; col = collectionOf(res.category || '') || null; }
+  else return;
+  twCov[kind]++; const b = (twCov.byCollection[col || 'other'] ??= { tokenized: 0, framework: 0, arbitrary: 0 }); b[kind]++;
+}
 function classifyVariants(vs) {
   const r = { states: [], bp: null, dark: false, motion: null, other: [] };
   for (const v of vs) {
@@ -750,6 +801,7 @@ for (const c of comps) {
     const { variants, util } = splitTwVariants(tok);
     const cv = classifyVariants(variants);
     const res = resolveTwUtil(util);
+    twCoverage(util, res);
     const entry = { class: tok, token: res?.token || null, prop: res?.prop || util.replace(/-.*/, '') };
     if (cv.bp) (c.tw.responsive[cv.bp] ??= []).push(entry);
     else if (cv.dark) c.tw.dark.push(entry);
@@ -874,7 +926,11 @@ for (const r of rules) {
     for (const l of lits) { literalDecls++; bucket.hardcoded++; if (hardcoded.length < cfg.maxHardcoded) hardcoded.push({ file: r.file, line: d.line, selector: r.selector, prop: d.prop, value: l.v, type: l.type, expected: l.cat, suggest: bestFor(l.k, l.lookup || l.cat) }); }
   }
 }
-const coverage = { byCollection: Object.fromEntries(Object.entries(coverageBy).filter(([, v]) => v.tokenized + v.hardcoded).map(([k, v]) => [k, { ...v, percent: v.tokenized + v.hardcoded ? Math.round((v.tokenized / (v.tokenized + v.hardcoded)) * 1000) / 10 : 100 }])), tokenized: tokenizedDecls, hardcoded: literalDecls, percent: tokenizedDecls + literalDecls ? Math.round((tokenizedDecls / (tokenizedDecls + literalDecls)) * 1000) / 10 : 100 };
+// CSS declarations plus Tailwind classes: a class on a token or on Tailwind's scale counts as using tokens, an arbitrary value as hardcoded.
+for (const [k, v] of Object.entries(twCov.byCollection)) { const b = (coverageBy[k] ??= { tokenized: 0, hardcoded: 0 }); b.tokenized += v.tokenized + v.framework; b.hardcoded += v.arbitrary; }
+const covT = tokenizedDecls + twCov.tokenized + twCov.framework, covH = literalDecls + twCov.arbitrary;
+const coverage = { byCollection: Object.fromEntries(Object.entries(coverageBy).filter(([, v]) => v.tokenized + v.hardcoded).map(([k, v]) => [k, { ...v, percent: v.tokenized + v.hardcoded ? Math.round((v.tokenized / (v.tokenized + v.hardcoded)) * 1000) / 10 : 100 }])), tokenized: covT, hardcoded: covH, percent: covT + covH ? Math.round((covT / (covT + covH)) * 1000) / 10 : 100,
+  css: { tokenized: tokenizedDecls, hardcoded: literalDecls }, classes: { tokenized: twCov.tokenized, framework: twCov.framework, arbitrary: twCov.arbitrary } };
 const compHard = [];
 for (const c of comps) {
   const f = byRel.get(c.file); const t = f ? txt(f) : '';
@@ -1249,12 +1305,13 @@ const model = {
 
 /* ---- foundry: component tokens, contrast, exports ---- */
 const suggestFor = (v) => { const lit = (String(v).match(COLOR_LITERAL_RE) || [])[0]; if (lit) return bestFor(normColor(lit)); const d = String(v).match(/-?[\d.]+(px|rem)\b/); return d ? bestFor(normDim(d[0])) : null; };
-const { componentTokens, contrastChecks } = safe('component tokens', () => tokenizeComponents(model, { bestFor: suggestFor }), { componentTokens: [], contrastChecks: [] });
+const { componentTokens, contrastChecks, contrastSkipped = [] } = safe('component tokens', () => tokenizeComponents(model, { bestFor: suggestFor }), { componentTokens: [], contrastChecks: [], contrastSkipped: [] });
 model.foundry = {
-  componentTokens, contrastChecks,
+  componentTokens, contrastChecks, contrastSkipped,
   summary: { componentTokens: componentTokens.length, aliased: componentTokens.filter((r) => r.status === 'aliased').length, composite: componentTokens.filter((r) => r.status === 'composite').length, hardcoded: componentTokens.filter((r) => r.status === 'hardcoded').length },
 };
 model.issues.contrastFailures = contrastChecks.filter((x) => !x.AA);
+model.issues.contrastSkipped = contrastSkipped;
 model.summary.componentTokens = componentTokens.length;
 model.summary.issues.contrastFailures = model.issues.contrastFailures.length;
 model.summary.issues.hardcodedComponentTokens = model.foundry.summary.hardcoded;

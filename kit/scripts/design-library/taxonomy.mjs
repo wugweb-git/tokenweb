@@ -124,7 +124,7 @@ export const COLLECTIONS = [
     groups: [
       { id: 'stagger', title: 'Stagger', name: /stagger/, strip: ['stagger', 'motion'] },
       { id: 'delay', title: 'Delay', name: /delay/, strip: ['delay', 'motion'], props: ['transition-delay', 'animation-delay'] },
-      { id: 'duration', title: 'Duration', name: /duration|(^|[-.])(speed|time|timing)([-.]|$)/, value: /^-?[\d.]+m?s$/, dtcg: ['duration'], strip: ['duration', 'motion', 'speed'], props: ['transition-duration', 'animation-duration'] },
+      { id: 'duration', title: 'Duration', name: /duration|(^|[-.])(speed|time|timing)(?![-.]function)([-.]|$)/, value: /^-?[\d.]+m?s$/, dtcg: ['duration'], strip: ['duration', 'motion', 'speed'], props: ['transition-duration', 'animation-duration'] },
       { id: 'easing', title: 'Easing', name: /(^|[-.])(ease|easing|curve|bezier|timing-function)/, value: /^(cubic-bezier|steps|linear\(|ease)/, dtcg: ['cubicBezier'], strip: ['ease', 'easing', 'motion', 'curve'], props: ['transition-timing-function', 'animation-timing-function'] },
       { id: 'spring', title: 'Spring', name: /spring|stiffness|damping|mass|bounce/, strip: ['spring', 'motion'] },
       { id: 'iteration', title: 'Iteration count', name: /iteration|repeat|loop[-.]?count/, strip: ['iteration', 'count'], props: ['animation-iteration-count'] },

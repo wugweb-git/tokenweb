@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+Fixes from scanning five Tailwind v4 / shadcn repos (ikan2, hr_web, Docweb, Stayweb, thinkweb). Errors across them: 28 → 0.
+
+- `@theme inline { --x: var(--x) }` (and the same line in a compiled `@layer theme`) passes a variable through to Tailwind; it is no longer reported as an alias cycle and an unresolved value (Stayweb 17 + 17, Docweb 4 + 4, hr_web 4 + 4 → 0).
+- CSS reader: `/*` inside a quoted string (`@source './**/*.{ts,tsx}'`) is not a comment, and backslash escapes in selectors (`.\@container\/card`, `.content-\[\'\'\]`) no longer open a string. hr_web's stylesheet was read only to line 379 of 3,330; it is now read to the end.
+- `tailwind.config.ts` files that call `require()` inside an ES module load: the scan supplies `require`, and a plugin that isn't installed is read as empty and named in a `config-packages-skipped` note (thinkweb: theme now read, 43 → 83 tokens). Settings such as `container.center: true` are not read as tokens.
+- `--*-timing-function` is an easing, not a duration (no more `invalid-duration` on `cubic-bezier(...)`).
+- A committed Tailwind build (it starts with `/*! tailwindcss v`) is skipped when its source is in the repo, with a `compiled-css-skipped` note. hr_web: 10 conflicting definitions → 0, and 28 Tailwind defaults no longer listed as project tokens.
+- Contrast: opacity is applied (`bg-accent/10` is painted at 10% over the page colour). A solid colour on itself, and a see-through background that comes out at 1:1, are listed as not checked instead of failing at 1:1 (52 such rows across the five repos → 0).
+- Coverage counts Tailwind classes as well as CSS declarations: a class on a project token or on Tailwind's own scale uses tokens, an arbitrary value (`p-[13px]`) doesn't. The validation page says what was counted. ikan2 25.2% → 80.2%, Docweb 31.4% → 96.2%, Stayweb 36.9% → 93.5%, thinkweb 0% → 94.2%.
+- Every component keeps its own name and page: one `Route` per route file in one folder used to share a name, so 43 of ikan2's 44 `Route` components shared one name and one page.
+- Menu labels never repeat within a folder: tokens show their full name when the short one would clash (`color-ring` and `ring`, not `ring` twice) or would drop the token's own last word; same-named components show their file. Repeated labels: ikan2 158/394, Docweb 124/417, Stayweb 140/491, hr_web 68/302, thinkweb 2/171 → 0.
+- Kit CI scans a Tailwind v4 + shadcn fixture holding each of these patterns (`.github/check-tailwind-fixture.mjs`, 23 checks); the self-test has 274 checks.
+
 ## 3.1.2
 
 Fixes from the template audit of both previews (sample: 103 pages, 998 links).
