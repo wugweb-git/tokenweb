@@ -13,6 +13,7 @@ Fixes from scanning five Tailwind v4 / shadcn repos (ikan2, hr_web, Docweb, Stay
 - Coverage counts Tailwind classes as well as CSS declarations: a class on a project token or on Tailwind's own scale uses tokens, an arbitrary value (`p-[13px]`) doesn't. The validation page says what was counted. ikan2 25.2% → 80.2%, Docweb 31.4% → 96.2%, Stayweb 36.9% → 93.5%, thinkweb 0% → 94.2%.
 - Every component keeps its own name and page: one `Route` per route file in one folder used to share a name, so 43 of ikan2's 44 `Route` components shared one name and one page.
 - Menu labels never repeat within a folder: tokens show their full name when the short one would clash (`color-ring` and `ring`, not `ring` twice) or would drop the token's own last word; same-named components show their file. Repeated labels: ikan2 158/394, Docweb 124/417, Stayweb 140/491, hr_web 68/302, thinkweb 2/171 → 0.
+- Pre-commit hook: a hook written by a copy-mode install kept calling `node scripts/design-library/build-model.mjs` after the repo moved to action mode (3.0.0 removed that folder), so commits touching design files failed (ikan2). `setup --hook` now replaces that block with the action-mode one and keeps the rest of the hook; `doctor` flags such a hook instead of reporting it installed. Kit CI checks both, and that a second run changes nothing.
 - Kit CI scans a Tailwind v4 + shadcn fixture holding each of these patterns (`.github/check-tailwind-fixture.mjs`, 23 checks); the self-test has 274 checks.
 
 ## 3.1.2

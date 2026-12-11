@@ -39,7 +39,7 @@ You don't need to change the repo-wide Actions setting to "Read and write": the 
 | `npm run design-library:baseline` | Accept the current problems as the baseline |
 | `npm run design-library:restore` | Put back the last clean output |
 
-The pre-commit hook runs the self-test when scanner files are staged, and a quick strict scan (new errors only) when design files are staged. It uses Husky if `.husky/` exists, otherwise `.git/hooks/pre-commit`. Skip it once with `git commit --no-verify`.
+The pre-commit hook runs the self-test when scanner files are staged, and a quick strict scan (new errors only) when design files are staged. It uses Husky if `.husky/` exists, otherwise `.git/hooks/pre-commit`. Skip it once with `git commit --no-verify`. A hook left by a copy-mode install that still runs `scripts/design-library/build-model.mjs` after the move to action mode is replaced the next time setup runs with `--hook` (only its design-library lines; the rest of the hook stays), and `doctor` points it out.
 
 ## Baseline: fail only on new problems
 
